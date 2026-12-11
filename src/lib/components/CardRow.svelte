@@ -3,7 +3,8 @@
     key: string;
     title: string;
     subtitle: string;
-    coverPath: string | null;
+    coverPath?: string | null;
+    coverUrl?: string | null;
     open: () => void;
   }
 </script>
@@ -19,7 +20,7 @@
 <div class="grid">
   {#each shown as c (c.key)}
     <button class="card" onclick={c.open}>
-      <Cover path={c.coverPath} size={148} radius={8} {round} />
+      <Cover path={c.coverPath} url={c.coverUrl} size={148} radius={8} {round} />
       <span class="title ellipsis" class:center={round}>{c.title}</span>
       <span class="sub ellipsis" class:center={round}>{c.subtitle}</span>
     </button>

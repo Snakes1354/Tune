@@ -2,23 +2,23 @@
   // The Mini-Player: the whole window shrinks to this always-on-top bar.
   import Icon from "./Icon.svelte";
   import Cover from "./Cover.svelte";
-  import { player } from "$lib/player.svelte";
+  import { controls } from "$lib/controls.svelte";
   import { leaveMini } from "$lib/system";
 
-  const cur = $derived(player.current);
-  const progress = $derived(player.duration ? (player.position / player.duration) * 100 : 0);
+  const now = $derived(controls.now);
+  const progress = $derived(now?.duration ? Math.min(100, (now.position / now.duration) * 100) : 0);
 </script>
 
 <div class="mini" data-tauri-drag-region>
-  <Cover path={cur?.path} size={56} radius={8} />
+  <Cover path={now?.coverPath} url={now?.coverUrl} size={56} radius={8} />
   <div class="text" data-tauri-drag-region>
-    <span class="title ellipsis" data-tauri-drag-region>{cur?.title ?? "Nothing playing"}</span>
-    <span class="artist ellipsis" data-tauri-drag-region>{cur?.artist ?? ""}</span>
+    <span class="title ellipsis" data-tauri-drag-region>{now?.title ?? "Nothing playing"}</span>
+    <span class="artist ellipsis" data-tauri-drag-region>{now?.artist ?? ""}</span>
     <div class="bar" data-tauri-drag-region><div style="width:{progress}%"></div></div>
   </div>
-  <button class="icon-btn" aria-label="Previous" onclick={() => player.previous()}><Icon name="previous" size={16} /></button>
-  <button class="play" aria-label={player.playing ? "Pause" : "Play"} onclick={() => player.toggle()}><Icon name={player.playing ? "pause" : "play"} size={16} /></button>
-  <button class="icon-btn" aria-label="Next" onclick={() => player.next()}><Icon name="next" size={16} /></button>
+  <button class="icon-btn" aria-label="Previous" onclick={() => controls.previous()}><Icon name="previous" size={16} /></button>
+  <button class="play" aria-label={now?.playing ? "Pause" : "Play"} onclick={() => controls.toggle()}><Icon name={now?.playing ? "pause" : "play"} size={16} /></button>
+  <button class="icon-btn" aria-label="Next" onclick={() => controls.next()}><Icon name="next" size={16} /></button>
   <button class="icon-btn" aria-label="Back to the full window" title="Full window" onclick={leaveMini}><Icon name="expand" size={14} /></button>
 </div>
 

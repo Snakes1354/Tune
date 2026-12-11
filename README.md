@@ -1,9 +1,10 @@
 # Petal
 
-A light, customizable music player for Windows. It plays the music files on your PC now, and your Spotify Premium music in the next update. It gets out of the way while you game.
+A light, customizable music player for Windows. It plays your Spotify Premium music and the music files on your PC, without ads. It gets out of the way while you game.
 
-## What works now (milestone 1)
+## What works now
 
+- **Spotify:** your Home (recently played, top artists, playlists), Spotify Playlists, Liked Songs (♥), search, albums and artists. Make new playlists and add or remove songs. Music plays through the Spotify App on your PC, which Petal keeps hidden, so it counts toward your Wrapped. Use "Play on another device" to move it to your phone or a speaker. Needs Spotify Premium.
 - **My Files:** plays MP3, FLAC, M4A, WAV, OGG and Opus from your Music Folder, with real Cover Art (from inside the file, or a `cover.jpg` / `folder.jpg` next to it)
 - Browse by Songs, Artists and Albums, with search
 - **Liked Files** (♥) and **File Playlists** (+ in the sidebar)
@@ -18,8 +19,17 @@ A light, customizable music player for Windows. It plays the music files on your
 
 ## Coming next
 
-- Spotify: your playlists, Liked Songs, search and playback through Premium (counts toward Wrapped)
 - "Find cover" for files with no Cover Art
+
+## Connecting Spotify
+
+Petal walks you through this on its Spotify page. In short:
+
+1. Go to [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) and sign in with your Spotify account.
+2. Click **Create app**. Name it `Petal`, add the Redirect URI `http://127.0.0.1:8898/callback`, tick **Web API**, agree to the terms and click **Save**.
+3. Copy the app's **Client ID** into Petal and click **Sign in to Spotify**.
+
+Your sign-in is saved only on your PC, never in this repository.
 
 ## Getting the installer
 

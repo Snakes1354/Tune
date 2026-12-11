@@ -35,10 +35,15 @@ class Player {
   upNext = $derived(app.filesFor(this.queue.slice(this.index + 1, this.index + 21)));
 
   private lastSessionSave = 0;
+  /** Called when a Local File starts playing, so Spotify can pause. */
+  onStartedPlaying: () => void = () => {};
 
   constructor() {
     this.audio.preload = "auto";
-    this.audio.addEventListener("play", () => (this.playing = true));
+    this.audio.addEventListener("play", () => {
+      this.playing = true;
+      this.onStartedPlaying();
+    });
     this.audio.addEventListener("pause", () => {
       this.playing = false;
       this.saveSession();

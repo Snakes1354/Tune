@@ -3,6 +3,7 @@
   import { open } from "@tauri-apps/plugin-dialog";
   import { app } from "$lib/state.svelte";
   import { player } from "$lib/player.svelte";
+  import { spotify } from "$lib/spotify.svelte";
   import { applyShortcuts, setStartWithWindows } from "$lib/system";
   import { SHORTCUT_NAMES, THEMES, DEFAULT_SETTINGS, type ShortcutAction } from "$lib/types";
 
@@ -109,6 +110,32 @@
       </div>
     </div>
     {#if pictureError}<p class="error">{pictureError}</p>{/if}
+  </section>
+
+  <section>
+    <h2>Spotify</h2>
+    {#if spotify.connected}
+      <div class="row">
+        <span>Signed in as <strong>{spotify.profile?.display_name ?? spotify.profile?.id}</strong>
+          {#if spotify.profile?.product && spotify.profile.product !== "premium"}<small class="error">Playing needs Spotify Premium.</small>{/if}
+        </span>
+        <button class="pill" onclick={() => spotify.signOut()}>Sign out</button>
+      </div>
+    {:else}
+      <div class="row">
+        <span>Not signed in</span>
+        <button class="pill primary" onclick={() => app.go({ kind: "spotify" })}>Connect Spotify</button>
+      </div>
+    {/if}
+    <div class="row">
+      <span>Keep the Spotify app hidden <small class="muted">Petal plays through it; it stays out of sight</small></span>
+      <input type="checkbox" class="toggle" aria-label="Keep the Spotify app hidden" checked={app.settings.hideSpotifyApp} onchange={(e) => { set("hideSpotifyApp", e.currentTarget.checked); invoke("set_spotify_app_hidden", { hidden: e.currentTarget.checked }); }} />
+    </div>
+    <div class="row">
+      <span>Spotify app <small class="muted">open it to change its own settings</small></span>
+      <button class="pill" onclick={() => invoke("start_spotify_app").catch((e) => (spotify.error = String(e)))}>Show Spotify app</button>
+    </div>
+    {#if spotify.error}<p class="error">{spotify.error}</p>{/if}
   </section>
 
   <section>

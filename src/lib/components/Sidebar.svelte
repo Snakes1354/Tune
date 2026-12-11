@@ -18,7 +18,7 @@
 
   const main: { label: string; icon: IconName; view: View; active: () => boolean }[] = [
     { label: "Home", icon: "home", view: { kind: "home" }, active: () => v.kind === "home" },
-    { label: "Spotify", icon: "cloud", view: { kind: "spotify" }, active: () => v.kind === "spotify" },
+    { label: "Spotify", icon: "cloud", view: { kind: "spotify" }, active: () => ["spotify", "spPlaylist", "spAlbum", "spArtist"].includes(v.kind) },
     { label: "My Files", icon: "folder", view: { kind: "files", list: "songs" }, active: () => isFiles },
   ];
 </script>

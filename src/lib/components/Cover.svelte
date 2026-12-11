@@ -1,26 +1,35 @@
 <script lang="ts">
-  // Cover Art for a Local File, or the Placeholder Tile when it has none.
+  // Cover Art: a Local File's (by path) or a Spotify picture (by url).
+  // Shows the Placeholder Tile when there is none.
   import { coverUrl } from "$lib/state.svelte";
   import Icon from "./Icon.svelte";
 
   let {
-    path,
+    path = null,
+    url = null,
     size = 48,
     radius = 6,
     round = false,
-  }: { path: string | null | undefined; size?: number; radius?: number; round?: boolean } = $props();
+  }: {
+    path?: string | null;
+    url?: string | null;
+    size?: number;
+    radius?: number;
+    round?: boolean;
+  } = $props();
 
+  const src = $derived(url ?? (path ? coverUrl(path) : null));
   let failed = $state(false);
   $effect(() => {
-    path;
+    src;
     failed = false;
   });
   const r = $derived(round ? size / 2 : radius);
 </script>
 
-{#if path && !failed}
+{#if src && !failed}
   <img
-    src={coverUrl(path)}
+    {src}
     alt=""
     loading="lazy"
     decoding="async"

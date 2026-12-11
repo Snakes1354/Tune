@@ -93,6 +93,10 @@ class AppState {
     ]);
     this.settings = withDefaults(DEFAULT_SETTINGS, s);
     this.settings.shortcuts = { ...DEFAULT_SETTINGS.shortcuts, ...this.settings.shortcuts };
+    // Add Home sections that are newer than the saved settings.
+    for (const s of DEFAULT_SETTINGS.homeSections) {
+      if (!this.settings.homeSections.some((h) => h.id === s.id)) this.settings.homeSections.push({ ...s });
+    }
     this.data = withDefaults(DEFAULT_DATA, d);
     const session = withDefaults(DEFAULT_SESSION, sess);
     this.view = session.view;

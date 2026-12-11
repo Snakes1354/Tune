@@ -13,7 +13,7 @@ export interface LocalFile {
 }
 
 export type ThemeId = "midnight" | "light" | "oled" | "neon";
-export type HomeSectionId = "recent" | "albums" | "artists" | "liked";
+export type HomeSectionId = "recent" | "albums" | "artists" | "liked" | "spRecent" | "spTopArtists" | "spPlaylists";
 export type ShortcutAction = "playPause" | "next" | "previous" | "volumeUp" | "volumeDown";
 export type RepeatMode = "off" | "all" | "one";
 
@@ -33,6 +33,10 @@ export interface Settings {
   autoRest: boolean;
   homeSections: HomeSection[];
   shortcuts: Record<ShortcutAction, string>;
+  /** The Client ID from the user's own Spotify developer app. Not a secret. */
+  spotifyClientId: string;
+  /** Keep the official Spotify app's window hidden while Petal uses it. */
+  hideSpotifyApp: boolean;
 }
 
 /** A playlist of Local Files, saved only on this PC. */
@@ -62,7 +66,10 @@ export interface Session {
 
 export type View =
   | { kind: "home" }
-  | { kind: "spotify" }
+  | { kind: "spotify"; tab?: "playlists" | "liked" | "search" }
+  | { kind: "spPlaylist"; id: string }
+  | { kind: "spAlbum"; id: string }
+  | { kind: "spArtist"; id: string }
   | { kind: "files"; list: "songs" | "artists" | "albums" | "liked" }
   | { kind: "artist"; name: string }
   | { kind: "album"; name: string; artist: string }
@@ -81,6 +88,9 @@ export const SECTION_NAMES: Record<HomeSectionId, string> = {
   albums: "Your albums",
   artists: "Your artists",
   liked: "Liked Files",
+  spRecent: "Recently played on Spotify",
+  spTopArtists: "Your top artists",
+  spPlaylists: "Your Spotify playlists",
 };
 
 export const SHORTCUT_NAMES: Record<ShortcutAction, string> = {
@@ -100,6 +110,9 @@ export const DEFAULT_SETTINGS: Settings = {
   startWithWindows: false,
   autoRest: true,
   homeSections: [
+    { id: "spRecent", visible: true },
+    { id: "spPlaylists", visible: true },
+    { id: "spTopArtists", visible: true },
     { id: "recent", visible: true },
     { id: "albums", visible: true },
     { id: "artists", visible: true },
@@ -112,6 +125,8 @@ export const DEFAULT_SETTINGS: Settings = {
     volumeUp: "Control+Alt+ArrowUp",
     volumeDown: "Control+Alt+ArrowDown",
   },
+  spotifyClientId: "",
+  hideSpotifyApp: true,
 };
 
 export const DEFAULT_DATA: SavedData = { likedFiles: [], filePlaylists: [], recentlyPlayed: [] };

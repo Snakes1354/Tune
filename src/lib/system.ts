@@ -8,24 +8,26 @@ import { register, unregisterAll } from "@tauri-apps/plugin-global-shortcut";
 import { enable, disable, isEnabled } from "@tauri-apps/plugin-autostart";
 import { app } from "./state.svelte";
 import { player } from "./player.svelte";
+import { controls } from "./controls.svelte";
+import { spotify } from "./spotify.svelte";
 import type { ShortcutAction } from "./types";
 
 const MINI_SIZE = { w: 440, h: 84 };
 const MIN_FULL = { w: 900, h: 600 };
 let sizeBeforeMini: LogicalSize | null = null;
 
-function runAction(action: ShortcutAction | "playPause" | "next" | "previous") {
+function runAction(action: ShortcutAction) {
   switch (action) {
     case "playPause":
-      return player.toggle();
+      return controls.toggle();
     case "next":
-      return player.next();
+      return controls.next();
     case "previous":
-      return player.previous();
+      return controls.previous();
     case "volumeUp":
-      return player.setVolume(player.volume + 0.05);
+      return controls.changeVolume(0.05);
     case "volumeDown":
-      return player.setVolume(player.volume - 0.05);
+      return controls.changeVolume(-0.05);
   }
 }
 
@@ -103,5 +105,10 @@ export async function listenToSystem() {
   await listen<string>("control", (e) => runAction(e.payload as ShortcutAction));
   await listen<boolean>("resting", (e) => {
     app.resting = e.payload;
+    if (!e.payload) spotify.refreshNow();
+  });
+  // Catch up with Spotify as soon as Petal is on screen again.
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) spotify.refreshNow();
   });
 }

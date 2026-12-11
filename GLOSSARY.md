@@ -14,6 +14,14 @@ _Avoid_: My song, offline song, download
 
 A Local File and a Spotify Song are never treated as the same song, even when they are the same recording.
 
+**Spotify App**:
+The official Spotify desktop app on the user's PC. It plays every Spotify Song that Petal starts on the PC; Petal keeps it hidden.
+_Avoid_: Spotify player, Spotify client
+
+**Device**:
+Anything signed in to the user's Spotify account that can play a Spotify Song: the Spotify App on this PC, a phone, a speaker.
+_Avoid_: Output, speaker (for all devices)
+
 **Spotify Playlist**:
 A playlist of Spotify Songs, saved in the user's Spotify account.
 _Avoid_: Online playlist

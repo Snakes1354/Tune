@@ -14,11 +14,15 @@
   import SettingsView from "$lib/components/SettingsView.svelte";
   import NowPlaying from "$lib/components/NowPlaying.svelte";
   import MiniPlayer from "$lib/components/MiniPlayer.svelte";
+  import SpotifyPage from "$lib/components/SpotifyPage.svelte";
+  import { spotify } from "$lib/spotify.svelte";
+  import "$lib/controls.svelte";
 
   onMount(async () => {
     await listenToSystem();
     const session = await app.load();
     player.restore(session);
+    spotify.init();
     await applyShortcuts();
     window.addEventListener("beforeunload", () => player.saveSession());
   });
@@ -37,6 +41,9 @@
     if (app.ready) player.saveSession();
   });
 
+  // Pages whose song list scrolls by itself (the page around it stays put).
+  const fixedViews = ["files", "artist", "album", "playlist", "spPlaylist", "spAlbum"];
+
   const background = $derived(
     app.settings.backgroundImage ? `url("${convertFileSrc(app.settings.backgroundImage)}")` : "none",
   );
@@ -50,13 +57,17 @@
     <div class="middle">
       <Sidebar />
       <main style="--bg-image:{background}" class:has-bg={!!app.settings.backgroundImage}>
-        <div class="scroll" class:fixed={app.view.kind === "files" || app.view.kind === "artist" || app.view.kind === "album" || app.view.kind === "playlist"}>
+        <div class="scroll" class:fixed={fixedViews.includes(app.view.kind) || (app.view.kind === "spotify" && app.view.tab === "liked")}>
           {#if !app.ready}
             <p class="muted loading">Loading…</p>
           {:else if app.view.kind === "home"}
             <HomeView />
           {:else if app.view.kind === "spotify"}
-            <SpotifyView />
+            <SpotifyView tab={app.view.tab ?? "playlists"} />
+          {:else if app.view.kind === "spPlaylist" || app.view.kind === "spAlbum" || app.view.kind === "spArtist"}
+            {#key app.view}
+              <SpotifyPage view={app.view} />
+            {/key}
           {:else if app.view.kind === "files"}
             <FilesView list={app.view.list} />
           {:else if app.view.kind === "settings"}

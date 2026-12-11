@@ -3,57 +3,72 @@
   import Cover from "./Cover.svelte";
   import { app, coverUrl, formatTime } from "$lib/state.svelte";
   import { player } from "$lib/player.svelte";
+  import { spotify, pickImage, artistNames } from "$lib/spotify.svelte";
+  import { controls } from "$lib/controls.svelte";
 
-  const cur = $derived(player.current);
-  const liked = $derived(cur ? app.likedSet.has(cur.path) : false);
+  const now = $derived(controls.now);
+  const backdrop = $derived(now ? (now.bigCoverUrl ?? (now.coverPath ? coverUrl(now.coverPath) : null)) : null);
+
+  // What plays next: Petal's own queue, or the Spotify app's.
+  const upNext = $derived(
+    controls.source === "spotify"
+      ? spotify.queue.slice(0, 4).map((t) => ({ key: t.uri, title: t.name, artist: artistNames(t), path: null, url: pickImage(t.album?.images, 64) }))
+      : player.upNext.slice(0, 4).map((f) => ({ key: f.path, title: f.title, artist: f.artist, path: f.path, url: null })),
+  );
+  $effect(() => {
+    if (controls.source === "spotify") {
+      spotify.playback?.item?.uri;
+      spotify.loadQueue();
+    }
+  });
 </script>
 
 <div class="np">
-  {#if cur}
-    <img class="blur" src={coverUrl(cur.path)} alt="" aria-hidden="true" />
+  {#if backdrop}
+    <img class="blur" src={backdrop} alt="" aria-hidden="true" />
   {/if}
   <div class="shade"></div>
 
   <div class="inner">
     <div class="top">
       <button class="round" aria-label="Close Now Playing" onclick={() => (app.nowPlayingOpen = false)}><Icon name="chevronDown" size={20} /></button>
-      <span class="kicker">Now Playing</span>
+      <span class="kicker">Now Playing{now?.deviceName ? ` on ${now.deviceName}` : ""}</span>
       <span style="width:44px"></span>
     </div>
 
-    {#if cur}
+    {#if now}
       <div class="body">
-        <Cover path={cur.path} size={380} radius={16} />
+        <Cover path={now.coverPath} url={now.bigCoverUrl} size={380} radius={16} />
         <div class="side">
           <div class="titles">
-            <div>
-              <h1>{cur.title}</h1>
-              <p>{cur.artist} · {cur.album}</p>
+            <div class="names">
+              <h1>{now.title}</h1>
+              <p>{now.artist}{now.album ? ` · ${now.album}` : ""}</p>
             </div>
-            <button class="round big" aria-label={liked ? "Remove from Liked Files" : "Add to Liked Files"} onclick={() => app.toggleLike(cur.path)}>
-              <Icon name={liked ? "heartFilled" : "heart"} size={22} />
+            <button class="round big" aria-label={now.liked ? "Remove from liked" : "Add to liked"} onclick={() => controls.toggleLike()}>
+              <Icon name={now.liked ? "heartFilled" : "heart"} size={22} />
             </button>
           </div>
 
           <div class="seek">
-            <input type="range" aria-label="Position in song" min="0" max={player.duration || 0} step="1" value={player.position} oninput={(e) => player.seek(+e.currentTarget.value)} />
-            <div class="times"><span>{formatTime(player.position)}</span><span>{formatTime(player.duration)}</span></div>
+            <input type="range" aria-label="Position in song" min="0" max={now.duration || 0} step="1" value={now.position} onchange={(e) => controls.seek(+e.currentTarget.value)} />
+            <div class="times"><span>{formatTime(now.position)}</span><span>{formatTime(now.duration)}</span></div>
           </div>
 
           <div class="controls">
-            <button class="ctl" class:on={player.shuffle} aria-label="Shuffle" aria-pressed={player.shuffle} onclick={() => player.toggleShuffle()}><Icon name="shuffle" size={22} /></button>
-            <button class="ctl" aria-label="Previous" onclick={() => player.previous()}><Icon name="previous" size={28} /></button>
-            <button class="playbig" aria-label={player.playing ? "Pause" : "Play"} onclick={() => player.toggle()}><Icon name={player.playing ? "pause" : "play"} size={28} /></button>
-            <button class="ctl" aria-label="Next" onclick={() => player.next()}><Icon name="next" size={28} /></button>
-            <button class="ctl" class:on={player.repeat !== "off"} aria-label="Repeat: {player.repeat}" onclick={() => player.cycleRepeat()}><Icon name={player.repeat === "one" ? "repeatOne" : "repeat"} size={22} /></button>
+            <button class="ctl" class:on={now.shuffle} aria-label="Shuffle" aria-pressed={now.shuffle} onclick={() => controls.toggleShuffle()}><Icon name="shuffle" size={22} /></button>
+            <button class="ctl" aria-label="Previous" onclick={() => controls.previous()}><Icon name="previous" size={28} /></button>
+            <button class="playbig" aria-label={now.playing ? "Pause" : "Play"} onclick={() => controls.toggle()}><Icon name={now.playing ? "pause" : "play"} size={28} /></button>
+            <button class="ctl" aria-label="Next" onclick={() => controls.next()}><Icon name="next" size={28} /></button>
+            <button class="ctl" class:on={now.repeat !== "off"} aria-label="Repeat: {now.repeat}" onclick={() => controls.cycleRepeat()}><Icon name={now.repeat === "one" ? "repeatOne" : "repeat"} size={22} /></button>
           </div>
 
           <div class="queue">
             <span class="kicker">Next up</span>
-            {#each player.upNext.slice(0, 4) as f (f.path)}
+            {#each upNext as q (q.key)}
               <div class="q">
-                <Cover path={f.path} size={40} radius={6} />
-                <div class="qt"><span class="ellipsis">{f.title}</span><small class="ellipsis">{f.artist}</small></div>
+                <Cover path={q.path} url={q.url} size={40} radius={6} />
+                <div class="qt"><span class="ellipsis">{q.title}</span><small class="ellipsis">{q.artist}</small></div>
               </div>
             {:else}
               <small class="dim">Nothing else in the queue.</small>
@@ -62,7 +77,7 @@
         </div>
       </div>
     {:else}
-      <p class="empty">Nothing is playing. Pick a song from Home or My Files.</p>
+      <p class="empty">Nothing is playing. Pick a song from Home, Spotify or My Files.</p>
     {/if}
   </div>
 </div>
@@ -144,6 +159,9 @@
   h1 {
     font-size: 44px;
     letter-spacing: -0.03em;
+  }
+  .names {
+    min-width: 0;
   }
   .titles p {
     margin: 6px 0 0;

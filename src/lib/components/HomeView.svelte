@@ -3,6 +3,7 @@
   import CardRow, { type Card } from "./CardRow.svelte";
   import { app } from "$lib/state.svelte";
   import { player } from "$lib/player.svelte";
+  import { spotify, pickImage, artistNames, playlistTotal } from "$lib/spotify.svelte";
   import { SECTION_NAMES, type HomeSectionId } from "$lib/types";
 
   let customizing = $state(false);
@@ -41,6 +42,27 @@
         subtitle: f.artist,
         coverPath: f.path,
         open: () => player.playList(likedFiles, i),
+      })),
+      spRecent: spotify.recent.map((t, i) => ({
+        key: t.uri,
+        title: t.name,
+        subtitle: artistNames(t),
+        coverUrl: pickImage(t.album?.images, 300),
+        open: () => spotify.playTracks(spotify.recent, i),
+      })),
+      spTopArtists: spotify.topArtists.map((a) => ({
+        key: a.id,
+        title: a.name,
+        subtitle: "Artist",
+        coverUrl: pickImage(a.images, 300),
+        open: () => app.go({ kind: "spArtist", id: a.id }),
+      })),
+      spPlaylists: spotify.playlists.map((p) => ({
+        key: p.id,
+        title: p.name,
+        subtitle: `${playlistTotal(p)} songs`,
+        coverUrl: pickImage(p.images, 300),
+        open: () => app.go({ kind: "spPlaylist", id: p.id }),
       })),
     };
   });
@@ -84,14 +106,18 @@
     </div>
   {/if}
 
-  {#if app.files.length === 0 && !app.scanning}
+  {#if !spotify.checking && !spotify.connected}
     <div class="welcome">
       <h2>Welcome to Petal</h2>
       <p class="muted">
-        No music files were found{app.settings.musicFolder ? ` in ${app.settings.musicFolder}` : ""}. Choose your Music
-        Folder in Settings. Spotify arrives in the next update.
+        Connect Spotify to see your playlists and play them here.{app.files.length === 0 && !app.scanning
+          ? ` No music files were found${app.settings.musicFolder ? ` in ${app.settings.musicFolder}` : ""}; you can choose your Music Folder in Settings.`
+          : ""}
       </p>
-      <button class="pill primary" onclick={() => app.go({ kind: "settings" })}>Open Settings</button>
+      <div class="row">
+        <button class="pill primary" onclick={() => app.go({ kind: "spotify" })}>Connect Spotify</button>
+        <button class="pill" onclick={() => app.go({ kind: "settings" })}>Open Settings</button>
+      </div>
     </div>
   {/if}
 
@@ -102,7 +128,7 @@
           <h2>{SECTION_NAMES[s.id]}</h2>
           <button class="hide" onclick={() => toggle(app.settings.homeSections.indexOf(s))}>Hide section</button>
         </div>
-        <CardRow cards={cards[s.id]} round={s.id === "artists"} limit={12} />
+        <CardRow cards={cards[s.id]} round={s.id === "artists" || s.id === "spTopArtists"} limit={12} />
       </section>
     {/if}
   {/each}
@@ -160,6 +186,10 @@
     margin: 0;
     max-width: 560px;
     line-height: 1.5;
+  }
+  .row {
+    display: flex;
+    gap: 8px;
   }
   section {
     display: flex;
