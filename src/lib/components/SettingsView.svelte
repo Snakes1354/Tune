@@ -6,6 +6,7 @@
   import { spotify } from "$lib/spotify.svelte";
   import { save } from "@tauri-apps/plugin-dialog";
   import Icon from "./Icon.svelte";
+  import { getVersion } from "@tauri-apps/api/app";
   import { cleanSettings } from "$lib/state.svelte";
   import { applyShortcuts, setCloseToTray, setStartWithWindows } from "$lib/system";
   import {
@@ -73,6 +74,10 @@
   function jump(id: string) {
     document.getElementById(`settings-${id}`)?.scrollIntoView({ behavior: app.settings.effects ? "smooth" : "auto", block: "start" });
   }
+
+  // Shown at the bottom, so it's easy to tell which Petal is installed.
+  let version = $state("");
+  getVersion().then((v) => (version = v)).catch(() => {});
 
   const SIZES = [0.8, 0.9, 1, 1.1, 1.25];
   const STEPS = [0.02, 0.05, 0.1, 0.2];
@@ -445,6 +450,8 @@
     </div>
     {#if backupMessage}<p class="note" class:error={backupMessage !== "Saved." && backupMessage !== "Loaded."}>{backupMessage}</p>{/if}
   </section>
+
+  {#if version}<p class="muted note">Petal version {version}</p>{/if}
 </div>
 
 <style>
