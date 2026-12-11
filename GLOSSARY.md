@@ -91,6 +91,10 @@ _Avoid_: Menu, navigation
 Blur, shadows and animations. A setting turns them all off, which is lighter on older PCs.
 _Avoid_: Animations (for all of them), eye candy
 
+**Glass**:
+A look, switched on or off in Settings, where the Sidebar, player bar and other panels become see-through frosted panes tinted with the user's Glass Colour. It works with any Theme. How frosted it is can be changed; with Effects off the panes stay tinted but are not blurred.
+_Avoid_: Transparency, blur mode
+
 **Setup File**:
 A file holding the user's choices (look, layout, shortcut keys and so on), saved from Settings and loaded on this or another PC. Never holds the Music Folder or the Spotify sign-in.
 _Avoid_: Settings file, profile, backup (for the file itself)

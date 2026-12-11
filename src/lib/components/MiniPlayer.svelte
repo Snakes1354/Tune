@@ -9,7 +9,7 @@
   const progress = $derived(now?.duration ? Math.min(100, (now.position / now.duration) * 100) : 0);
 </script>
 
-<div class="mini" data-tauri-drag-region>
+<div class="mini glass-pane" data-tauri-drag-region>
   <Cover path={now?.coverPath} url={now?.coverUrl} size={56} radius={8} />
   <div class="text" data-tauri-drag-region>
     <span class="title ellipsis" data-tauri-drag-region>{now?.title ?? "Nothing playing"}</span>

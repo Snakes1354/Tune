@@ -21,7 +21,7 @@
 </script>
 
 <div class="page">
-  <div class="card">
+  <div class="card glass-pane">
     <div class="badge"><Icon name="cloud" size={26} /></div>
     <h1>Connect Spotify</h1>
     <p class="muted">

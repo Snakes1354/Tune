@@ -25,6 +25,7 @@
     type Settings,
   } from "$lib/types";
 
+  const GLASS_COLOURS = ["#7fb2ff", "#b98cff", "#ff8fc8", "#7fe3c4", "#ffc37a", "#ffffff"];
   const ACCENTS = ["#7c5cff", "#1db98a", "#ff6b3d", "#2f8bff", "#ff2e97", "#f5b301"];
 
   let failedKeys = $state<ShortcutAction[]>([]);
@@ -187,7 +188,7 @@
     {/each}
   </nav>
 
-  <section id="settings-look">
+  <section class="glass-pane" id="settings-look">
     <h2>Look</h2>
     <div class="row">
       <span>Theme</span>
@@ -261,6 +262,34 @@
       <input type="checkbox" class="toggle" aria-label="Effects" checked={app.settings.effects} onchange={(e) => set("effects", e.currentTarget.checked)} />
     </div>
     <div class="row">
+      <span>Glass <small class="muted">see-through frosted panels, like a phone's glass look</small></span>
+      <input type="checkbox" class="toggle" aria-label="Glass" checked={app.settings.glass} onchange={(e) => set("glass", e.currentTarget.checked)} />
+    </div>
+    {#if app.settings.glass}
+      <div class="row">
+        <span>Glass colour</span>
+        <div class="choices">
+          {#each GLASS_COLOURS as c}
+            <button class="swatch" class:picked={app.settings.glassColour === c} style="background:{c}" aria-label="Glass colour {c}" aria-pressed={app.settings.glassColour === c} onclick={() => set("glassColour", c)}></button>
+          {/each}
+          <label class="custom" title="Pick any colour">
+            <input type="color" aria-label="Pick any glass colour" value={app.settings.glassColour} oninput={(e) => set("glassColour", e.currentTarget.value)} />
+          </label>
+        </div>
+      </div>
+      <div class="row">
+        <span>Frost <small class="muted">{app.settings.effects ? "from clear to frosted" : "needs Effects on; the glass is plain see-through without it"}</small></span>
+        <div class="choices">
+          <small class="muted">Clear</small>
+          <input type="range" aria-label="Glass frost" min="0" max="40" step="1" disabled={!app.settings.effects} value={app.settings.glassFrost} oninput={(e) => set("glassFrost", +e.currentTarget.value)} />
+          <small class="muted">Frosted</small>
+        </div>
+      </div>
+      {#if !app.settings.backgroundImage}
+        <p class="muted note">Tip: add a background picture below to see it through the glass.</p>
+      {/if}
+    {/if}
+    <div class="row">
       <span>Background picture</span>
       <div class="choices">
         <button class="pill" onclick={chooseBackground}>{app.settings.backgroundImage ? "Change picture" : "Choose picture"}</button>
@@ -287,7 +316,7 @@
     <button class="pill" onclick={resetLook}>Reset look and layout</button>
   </section>
 
-  <section id="settings-layout">
+  <section class="glass-pane" id="settings-layout">
     <h2>Layout</h2>
     <div class="row top">
       <span>Sidebar <small class="muted">order and which items show</small></span>
@@ -324,7 +353,7 @@
     <p class="muted note">To rearrange or hide Home sections, click Customize Home on the Home page.</p>
   </section>
 
-  <section id="settings-playback">
+  <section class="glass-pane" id="settings-playback">
     <h2>Playback</h2>
     <div class="row">
       <span>Play songs with a double click <small class="muted">off: one click plays</small></span>
@@ -352,7 +381,7 @@
     </div>
   </section>
 
-  <section id="settings-spotify">
+  <section class="glass-pane" id="settings-spotify">
     <h2>Spotify</h2>
     {#if spotify.connected}
       <div class="row">
@@ -378,7 +407,7 @@
     {#if spotify.error}<p class="error">{spotify.error}</p>{/if}
   </section>
 
-  <section id="settings-folder">
+  <section class="glass-pane" id="settings-folder">
     <h2>Music Folder</h2>
     <div class="row">
       <span class="ellipsis">{app.settings.musicFolder ?? "Not chosen"}</span>
@@ -390,7 +419,7 @@
     <p class="muted note">Plays MP3, FLAC, M4A, WAV, OGG and Opus files, including those in folders inside it.</p>
   </section>
 
-  <section id="settings-keys">
+  <section class="glass-pane" id="settings-keys">
     <h2>Shortcut keys</h2>
     <p class="muted note">These work everywhere, even inside a game. Your keyboard's media keys also work.</p>
     {#each Object.keys(SHORTCUT_NAMES) as ShortcutAction[] as action}
@@ -406,7 +435,7 @@
     <button class="pill" onclick={resetShortcuts}>Reset to defaults</button>
   </section>
 
-  <section id="settings-startup">
+  <section class="glass-pane" id="settings-startup">
     <h2>Startup and gaming</h2>
     <div class="row">
       <span>Open Petal on</span>
@@ -443,7 +472,7 @@
     </div>
   </section>
 
-  <section id="settings-updates">
+  <section class="glass-pane" id="settings-updates">
     <h2>Updates</h2>
     <div class="row">
       <span>
@@ -473,7 +502,7 @@
     </div>
   </section>
 
-  <section id="settings-backup">
+  <section class="glass-pane" id="settings-backup">
     <h2>Backup</h2>
     <p class="muted note">Save your look, layout, shortcut keys and other choices to a file, to keep them safe or use them on another PC. Your Music Folder and Spotify sign-in aren't included.</p>
     <div class="choices">

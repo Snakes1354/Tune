@@ -27,7 +27,7 @@
   const collapsed = $derived(app.settings.sidebarCollapsed);
 </script>
 
-<nav class:collapsed>
+<nav class="sidebar glass-pane" class:collapsed>
   <div class="brand">
     <div class="logo"><Icon name="music" size={18} /></div>
     {#if !collapsed}<span>Petal</span>{/if}

@@ -67,6 +67,12 @@ export interface Settings {
   cardSize: CardSize;
   /** Blur, shadows and animations. Off is lighter on older PCs. */
   effects: boolean;
+  /** Glass mode: see-through frosted panels over a soft colour wash. */
+  glass: boolean;
+  /** The colour the glass is tinted with. */
+  glassColour: string;
+  /** How frosted the glass is: blur in pixels, 0 (clear) to 40. */
+  glassFrost: number;
   /** Background picture blur in pixels (0 to 40). */
   backgroundBlur: number;
   /** How much the background picture is darkened (or lightened): 0 to 0.9. */
@@ -231,6 +237,9 @@ export const DEFAULT_SETTINGS: Settings = {
   roundness: "normal",
   cardSize: "medium",
   effects: true,
+  glass: false,
+  glassColour: "#7fb2ff",
+  glassFrost: 24,
   backgroundBlur: 0,
   backgroundDim: 0.55,
 
@@ -267,6 +276,9 @@ export const LOOK_KEYS = [
   "roundness",
   "cardSize",
   "effects",
+  "glass",
+  "glassColour",
+  "glassFrost",
   "backgroundBlur",
   "backgroundDim",
   "sidebarItems",

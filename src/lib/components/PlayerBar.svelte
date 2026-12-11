@@ -13,7 +13,7 @@
   const show = $derived(app.settings.playerButtons);
 </script>
 
-<footer>
+<footer class="glass-pane">
   <div class="now">
     {#if now}
       <button class="cover-btn" aria-label="Open Now Playing" title="Now Playing" onclick={() => (app.nowPlayingOpen = true)}>

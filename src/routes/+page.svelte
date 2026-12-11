@@ -58,17 +58,20 @@
   <MiniPlayer />
 {:else}
   <div class="app">
+    <!-- Behind everything: the theme colour, the background picture, or
+         (in Glass mode) a soft wash of the glass and accent colours. -->
+    <div class="backdrop" class:mesh={app.settings.glass && !app.settings.backgroundImage} aria-hidden="true">
+      {#if app.settings.backgroundImage}
+        <div
+          class="bg-pic"
+          style="--bg-image:{background};--bg-blur:{app.settings.effects ? app.settings.backgroundBlur : 0}px;--bg-dim:{app.settings.backgroundDim}">
+        </div>
+      {/if}
+    </div>
     <TitleBar />
     <div class="middle">
       <Sidebar />
       <main>
-        {#if app.settings.backgroundImage}
-          <div
-            class="bg-pic"
-            aria-hidden="true"
-            style="--bg-image:{background};--bg-blur:{app.settings.effects ? app.settings.backgroundBlur : 0}px;--bg-dim:{app.settings.backgroundDim}">
-          </div>
-        {/if}
         <div class="scroll" class:fixed={fixedViews.includes(app.view.kind) || (app.view.kind === "spotify" && app.view.tab === "liked")}>
           {#if !app.ready}
             <p class="muted loading">Loading…</p>
@@ -101,9 +104,26 @@
 
 <style>
   .app {
+    position: relative;
     height: 100vh;
     display: flex;
     flex-direction: column;
+  }
+  .backdrop {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    background: var(--bg);
+  }
+  .backdrop.mesh {
+    background: var(--glass-mesh);
+  }
+  /* Everything else draws above the backdrop. */
+  .app > :global(header),
+  .app > .middle,
+  .app > :global(footer) {
+    position: relative;
   }
   .middle {
     flex: 1;
@@ -114,7 +134,6 @@
     position: relative;
     flex: 1;
     min-width: 0;
-    background: var(--bg);
   }
   /* The background picture, blurred and dimmed as set in Settings. */
   .bg-pic {

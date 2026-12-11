@@ -93,7 +93,7 @@
   </div>
 
   {#if customizing}
-    <div class="customize">
+    <div class="customize glass-pane">
       <p class="muted">Show, hide and reorder the sections of your Home page.</p>
       {#each app.settings.homeSections as s, i (s.id)}
         <div class="crow">
@@ -111,7 +111,7 @@
   {/if}
 
   {#if !spotify.checking && !spotify.connected}
-    <div class="welcome">
+    <div class="welcome glass-pane">
       <h2>Welcome to Petal</h2>
       <p class="muted">
         Connect Spotify to see your playlists and play them here.{app.files.length === 0 && !app.scanning

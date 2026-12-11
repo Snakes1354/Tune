@@ -55,6 +55,7 @@ export function cleanSettings(loaded: unknown): Settings {
   s.scale = num(s.scale, 0.8, 1.25, d.scale);
   s.volumeStep = num(s.volumeStep, 0.01, 0.25, d.volumeStep);
   s.backgroundBlur = num(s.backgroundBlur, 0, 40, d.backgroundBlur);
+  s.glassFrost = num(s.glassFrost, 0, 40, d.glassFrost);
   s.backgroundDim = num(s.backgroundDim, 0, 0.9, d.backgroundDim);
   const oneOf = <T,>(v: T, allowed: readonly T[], fallback: T) => (allowed.includes(v) ? v : fallback);
   s.theme = oneOf(s.theme, THEMES.map((t) => t.id), d.theme);
@@ -65,10 +66,11 @@ export function cleanSettings(loaded: unknown): Settings {
   s.startPage = oneOf(s.startPage, ["last", "home", "spotify", "files"] as const, d.startPage);
   const colour = (v: unknown, fallback: string) => (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : fallback);
   s.accent = colour(s.accent, d.accent);
+  s.glassColour = colour(s.glassColour, d.glassColour);
   for (const k of Object.keys(d.customColours) as (keyof Settings["customColours"])[]) {
     s.customColours[k] = colour(s.customColours[k], d.customColours[k]);
   }
-  for (const k of ["compact", "effects", "sidebarCollapsed", "doubleClickToPlay", "showNextUp", "showGreeting", "closeToTray", "checkForUpdates", "autoRest", "hideSpotifyApp"] as const) {
+  for (const k of ["compact", "effects", "glass", "sidebarCollapsed", "doubleClickToPlay", "showNextUp", "showGreeting", "closeToTray", "checkForUpdates", "autoRest", "hideSpotifyApp"] as const) {
     if (typeof s[k] !== "boolean") s[k] = d[k];
   }
   if (typeof s.greetingName !== "string") s.greetingName = "";

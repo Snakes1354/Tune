@@ -164,3 +164,42 @@ h3 {
 input[type="range"] {
   accent-color: var(--accent);
 }
+
+/* ---- Glass mode: see-through frosted panes (Settings → Look → Glass) ---- */
+:root.glass {
+  --panel: var(--glass-fill);
+  --panel-2: var(--glass-fill-2);
+  --chrome: transparent;
+  --line: var(--glass-line);
+}
+:root.glass .glass-pane,
+:root.glass .menu,
+:root.glass .jump {
+  background: var(--glass-fill);
+  backdrop-filter: blur(var(--frost)) saturate(170%);
+  border: 1px solid var(--glass-edge);
+  box-shadow:
+    inset 0 1px 0 var(--glass-shine),
+    0 10px 30px rgba(0, 0, 0, 0.18);
+}
+:root.glass .menu,
+:root.glass .jump {
+  background: var(--glass-fill-2);
+}
+/* ":root" makes these win over each part's own style. */
+/* The sidebar and player bar float as rounded panes. */
+:root.glass .sidebar {
+  margin: 0 0 10px 10px;
+  border-radius: calc(18px * var(--r, 1));
+}
+:root.glass footer.glass-pane {
+  margin: 0 10px 10px;
+  border-radius: calc(18px * var(--r, 1));
+}
+:root.glass .jump {
+  border-radius: calc(14px * var(--r, 1));
+  padding: 8px;
+}
+:root.glass .mini {
+  background: var(--glass-mesh);
+}
