@@ -1,6 +1,7 @@
 <script lang="ts">
   // A list of Local Files. Only the rows on screen are drawn, so a big
-  // Music Folder stays light. Clicking a song plays the list from there.
+  // Music Folder stays light. Clicking a song plays the list from there
+  // (or, for search results, just that song).
   import Icon from "./Icon.svelte";
   import Cover from "./Cover.svelte";
   import { app, formatTime } from "$lib/state.svelte";
@@ -12,7 +13,20 @@
     playlistId = null,
     showAlbum = true,
     empty = "No songs here yet.",
-  }: { files: LocalFile[]; playlistId?: string | null; showAlbum?: boolean; empty?: string } = $props();
+    single = false,
+  }: {
+    files: LocalFile[];
+    playlistId?: string | null;
+    showAlbum?: boolean;
+    empty?: string;
+    /** Search results: clicking a song plays just that song, not the songs below it. */
+    single?: boolean;
+  } = $props();
+
+  function playAt(i: number) {
+    if (single) player.playOne(files[i]);
+    else player.playList(files, i);
+  }
 
   const rowH = $derived(app.settings.compact ? 40 : 56);
   const coverSize = $derived(app.settings.compact ? 28 : 40);
@@ -61,9 +75,9 @@
           <button
             class="main"
             style="grid-template-columns:{mainCols}"
-            onclick={() => !dbl && player.playList(files, i)}
-            ondblclick={() => dbl && player.playList(files, i)}
-            onkeydown={(e) => dbl && e.key === "Enter" && player.playList(files, i)}
+            onclick={() => !dbl && playAt(i)}
+            ondblclick={() => dbl && playAt(i)}
+            onkeydown={(e) => dbl && e.key === "Enter" && playAt(i)}
             aria-label="Play {f.title} by {f.artist}">
             {#if cols.number}
               <span class="num">

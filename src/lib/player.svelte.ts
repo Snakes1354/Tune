@@ -18,6 +18,8 @@ class Player {
   private audio = new Audio();
   /** The queue in the order the user chose, kept so shuffle can be undone. */
   private ordered: string[] = [];
+  /** After playing one searched song: Shuffle picks from the whole library instead of the queue. */
+  private shufflePool: string[] | null = null;
 
   /** Replaced as a whole, never changed in place. */
   queue = $state.raw<string[]>([]);
@@ -119,6 +121,7 @@ class Player {
   /** Plays a list of files, starting at one of them. */
   playList(files: LocalFile[], start = 0) {
     if (files.length === 0) return;
+    this.shufflePool = null;
     const paths = files.map((f) => f.path);
     this.ordered = paths;
     if (this.shuffle) {
@@ -129,6 +132,18 @@ class Player {
       this.queue = paths;
       this.load(start, true);
     }
+  }
+
+  /**
+   * Plays just one song (picked from search results): it plays and stops,
+   * or plays again with Repeat on. With Shuffle on, random songs from the
+   * whole library follow it.
+   */
+  playOne(file: LocalFile) {
+    this.ordered = [file.path];
+    this.shufflePool = app.sortedFiles.map((f) => f.path);
+    this.queue = this.shuffle ? [file.path, ...shuffled(this.shufflePool.filter((p) => p !== file.path))] : [file.path];
+    this.load(0, true);
   }
 
   /** Adds a file to play right after the current one. */
@@ -195,12 +210,17 @@ class Player {
     this.shuffle = !this.shuffle;
     const current = this.queue[this.index];
     if (this.shuffle) {
-      const rest = this.queue.filter((_, i) => i !== this.index);
+      const rest = (this.shufflePool ?? this.queue).filter((p, i) => (this.shufflePool ? p !== current : i !== this.index));
       this.queue = current ? [current, ...shuffled(rest)] : shuffled(rest);
       this.index = current ? 0 : -1;
     } else {
       this.queue = [...this.ordered];
       this.index = current ? this.queue.indexOf(current) : -1;
+      // A song Shuffle picked from the library isn't in the original list: keep just it.
+      if (current && this.index < 0) {
+        this.queue = [current];
+        this.index = 0;
+      }
     }
     this.saveSession();
   }

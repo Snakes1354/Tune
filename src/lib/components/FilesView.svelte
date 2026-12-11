@@ -61,7 +61,7 @@
   </div>
 
   {#if list === "songs" || list === "liked"}
-    <SongList files={songs} empty={list === "liked" ? "Press ♥ on a song to add it to Liked Files." : q ? "No songs match your search." : "No music files found. Choose your Music Folder in Settings."} />
+    <SongList files={songs} single={!!q} empty={list === "liked" ? "Press ♥ on a song to add it to Liked Files." : q ? "No songs match your search." : "No music files found. Choose your Music Folder in Settings."} />
   {:else}
     <div class="cards">
       {#if list === "artists"}

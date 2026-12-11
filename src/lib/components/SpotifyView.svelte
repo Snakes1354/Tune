@@ -137,7 +137,7 @@
           <section>
             <h2>Songs</h2>
             <div class="songs" style="height:{48 + songs.length * (app.settings.compact ? 40 : 56)}px">
-              <SpotifyTrackList tracks={songs} onPlay={(i) => spotify.playTracks(songs, i)} />
+              <SpotifyTrackList tracks={songs} onPlay={(i) => spotify.playTracks([songs[i]], 0)} />
             </div>
           </section>
         {/if}
