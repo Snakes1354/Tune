@@ -32,11 +32,23 @@ Petal walks you through this on its Spotify page. In short:
 
 Your sign-in is saved only on your PC, never in this repository.
 
-## Getting the installer
+## Getting Petal
 
-Every push to `main` builds the installer on GitHub: open the **Actions** tab, click the latest **Build Windows installer** run, and download **Petal-Windows-installer** under Artifacts. Unzip it and run the `-setup.exe`.
+Download the newest `-setup.exe` from the **Releases** page of this repository (on the right of the repository's main page) and run it.
 
-Windows may say **"Windows protected your PC"** the first time, because the app isn't signed with a paid certificate. Click **More info**, then **Run anyway**.
+Windows may say **"Windows protected your PC"** the first time, because the app isn't signed with a paid certificate. Click **More info**, then **Run anyway**. If **Smart App Control** blocks it, it has to be turned off to run Petal (Windows Security → App & browser control).
+
+After that, Petal updates itself: **Settings → Updates → Check for updates**. It can also look for updates each time it opens; it never installs without your click.
+
+Test builds of every change are also under the **Actions** tab (click a run, then **Petal-Windows-installer** under Artifacts).
+
+### Publishing a new version (for developers)
+
+1. Raise the version in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`.
+2. Write what changed in `release-notes.md` (shown in Petal's Updates section).
+3. Push a tag named after the version, e.g. `v0.4.0`. GitHub builds, signs and publishes the release.
+
+Signing needs the repository secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. The matching public key is in `src-tauri/tauri.conf.json`. Never commit the private key.
 
 ## For developers
 

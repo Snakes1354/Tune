@@ -7,6 +7,7 @@
   import { save } from "@tauri-apps/plugin-dialog";
   import Icon from "./Icon.svelte";
   import { getVersion } from "@tauri-apps/api/app";
+  import { updates } from "$lib/updates.svelte";
   import { cleanSettings } from "$lib/state.svelte";
   import { applyShortcuts, setCloseToTray, setStartWithWindows } from "$lib/system";
   import {
@@ -69,6 +70,7 @@
     { id: "folder", name: "Music Folder" },
     { id: "keys", name: "Shortcut keys" },
     { id: "startup", name: "Startup and gaming" },
+    { id: "updates", name: "Updates" },
     { id: "backup", name: "Backup" },
   ];
   function jump(id: string) {
@@ -441,6 +443,36 @@
     </div>
   </section>
 
+  <section id="settings-updates">
+    <h2>Updates</h2>
+    <div class="row">
+      <span>
+        {#if updates.status === "available"}<strong>Petal {updates.version} is ready to install</strong><small class="muted">you have {version || "an older version"}</small>
+        {:else if updates.status === "checking"}Looking for a new version…
+        {:else if updates.status === "upToDate"}You have the newest Petal ({version})
+        {:else if updates.status === "downloading"}Downloading Petal {updates.version}… {updates.progress >= 0 ? `${Math.round(updates.progress * 100)}%` : ""}
+        {:else if updates.status === "installing"}Installing. Petal will close and open again by itself.
+        {:else}Petal {version}{/if}
+      </span>
+      <div class="choices">
+        {#if updates.status === "available"}
+          <button class="pill primary" onclick={() => updates.install()}>Install and restart</button>
+        {:else}
+          <button class="pill" disabled={updates.status === "checking" || updates.status === "downloading" || updates.status === "installing"} onclick={() => updates.check()}>Check for updates</button>
+        {/if}
+      </div>
+    </div>
+    {#if updates.status === "downloading" && updates.progress >= 0}
+      <progress max="1" value={updates.progress} aria-label="Download progress"></progress>
+    {/if}
+    {#if updates.status === "available" && updates.notes}<p class="muted note notes">{updates.notes}</p>{/if}
+    {#if updates.error}<p class="error">{updates.error}</p>{/if}
+    <div class="row">
+      <span>Look for updates when Petal opens <small class="muted">only tells you; never installs without your click</small></span>
+      <input type="checkbox" class="toggle" aria-label="Look for updates when Petal opens" checked={app.settings.checkForUpdates} onchange={(e) => set("checkForUpdates", e.currentTarget.checked)} />
+    </div>
+  </section>
+
   <section id="settings-backup">
     <h2>Backup</h2>
     <p class="muted note">Save your look, layout, shortcut keys and other choices to a file, to keep them safe or use them on another PC. Your Music Folder and Spotify sign-in aren't included.</p>
@@ -602,6 +634,15 @@
     text-align: right;
     font-size: 13px;
     color: var(--muted);
+  }
+  progress {
+    width: 100%;
+    accent-color: var(--accent);
+  }
+  .notes {
+    white-space: pre-line;
+    max-height: 160px;
+    overflow-y: auto;
   }
   .list {
     display: flex;

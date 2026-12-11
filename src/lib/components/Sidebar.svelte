@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon, { type IconName } from "./Icon.svelte";
   import { app } from "$lib/state.svelte";
+  import { updates } from "$lib/updates.svelte";
   import type { SidebarItemId, View } from "$lib/types";
 
   const v = $derived(app.view);
@@ -79,7 +80,7 @@
 
   <div class="spacer"></div>
   <button class="tab settings" class:active={v.kind === "settings"} title={collapsed ? "Settings" : undefined} aria-label={collapsed ? "Settings" : undefined} onclick={() => app.go({ kind: "settings" })}>
-    <Icon name="settings" />{#if !collapsed}Settings{/if}
+    <span class="icon-wrap"><Icon name="settings" />{#if updates.available}<span class="dot" title="A new version of Petal is ready"></span>{/if}</span>{#if !collapsed}Settings{/if}
   </button>
   <button
     class="tab collapse"
@@ -189,6 +190,20 @@
   }
   .settings {
     margin-top: 8px;
+  }
+  .icon-wrap {
+    position: relative;
+    display: inline-flex;
+  }
+  .dot {
+    position: absolute;
+    top: -3px;
+    right: -4px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #ff5a5f;
+    border: 2px solid var(--panel);
   }
   .spacer {
     flex: 1;

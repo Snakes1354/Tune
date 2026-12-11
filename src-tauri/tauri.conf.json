@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Petal",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "identifier": "com.petal.app",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -45,6 +45,18 @@
     "windows": {
       "nsis": {
         "installMode": "currentUser"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDVCNThDMDUxNTVBRTRBMTkKUldRWlNxNVZVY0JZVytrdkV0ZEFlcHJ4VktMTUxJMmhOYXpKMnZ1RDdIYng0ZVpJZzVycm9hQmQK",
+      "endpoints": [
+        "https://github.com/Snakes1354/Petal/releases/latest/download/latest.json",
+        "https://github.com/Snakes1354/tune/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
       }
     }
   }

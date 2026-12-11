@@ -94,6 +94,8 @@ export interface Settings {
   greetingName: string;
   /** The window's close button hides Petal to the tray (else it quits). */
   closeToTray: boolean;
+  /** Look for a new version once each time Petal opens (never installs by itself). */
+  checkForUpdates: boolean;
 }
 
 /** A playlist of Local Files, saved only on this PC. */
@@ -251,6 +253,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showGreeting: true,
   greetingName: "",
   closeToTray: true,
+  checkForUpdates: true,
 };
 
 /** Settings that make up "the look", for the "Reset look" button. */

@@ -68,6 +68,9 @@ export function cleanSettings(loaded: unknown): Settings {
   for (const k of Object.keys(d.customColours) as (keyof Settings["customColours"])[]) {
     s.customColours[k] = colour(s.customColours[k], d.customColours[k]);
   }
+  for (const k of ["compact", "effects", "sidebarCollapsed", "doubleClickToPlay", "showNextUp", "showGreeting", "closeToTray", "checkForUpdates", "autoRest", "hideSpotifyApp"] as const) {
+    if (typeof s[k] !== "boolean") s[k] = d[k];
+  }
   if (typeof s.greetingName !== "string") s.greetingName = "";
   s.greetingName = s.greetingName.slice(0, 40);
   return s;

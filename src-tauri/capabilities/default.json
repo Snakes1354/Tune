@@ -27,6 +27,7 @@
     "core:webview:allow-set-webview-zoom",
     "dialog:allow-open",
     "dialog:allow-save",
-    "opener:default"
+    "opener:default",
+    "updater:default"
   ]
 }

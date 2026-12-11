@@ -140,6 +140,10 @@ pub fn run() {
         ))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        // Checks for, and installs, new versions published on GitHub. Only
+        // when the user asks (see Settings → Updates); signed, so only
+        // versions built from Petal's own repository are accepted.
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(spotify::SpotifyState::new())
         // cover://<file path>?s=<pixels> serves a Local File's Cover Art,
         // shrunk to that size (or the original with no ?s). A few worker

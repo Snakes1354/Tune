@@ -18,6 +18,7 @@
   import MiniPlayer from "$lib/components/MiniPlayer.svelte";
   import SpotifyPage from "$lib/components/SpotifyPage.svelte";
   import { spotify } from "$lib/spotify.svelte";
+  import { updates } from "$lib/updates.svelte";
   import "$lib/controls.svelte";
 
   onMount(async () => {
@@ -25,6 +26,7 @@
     const session = await app.load();
     player.restore(session);
     spotify.init();
+    updates.checkSoon();
     await applyShortcuts();
     window.addEventListener("beforeunload", () => player.saveSession());
   });

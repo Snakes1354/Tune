@@ -1,6 +1,9 @@
 # Builds the Windows installer.
 # - Every push to main: the installer is attached to the workflow run (Actions tab → the run → Artifacts).
-# - Pushing a tag like v0.1.0: the installer is also published as a GitHub Release.
+# - Pushing a tag like v0.3.0 (matching the version in tauri.conf.json): the installer is
+#   also published as a GitHub Release, signed for in-app updates, with latest.json for
+#   Petal's updater and release-notes.md as the notes. This needs the repository secrets
+#   TAURI_SIGNING_PRIVATE_KEY and TAURI_SIGNING_PRIVATE_KEY_PASSWORD.
 name: Build Windows installer
 
 on:
@@ -29,6 +32,31 @@ jobs:
         with:
           workspaces: src-tauri
 
+      - name: Check the release is ready
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEY" ] || [ -z "$PASSWORD" ]; then
+            echo "::error::Add the TAURI_SIGNING_PRIVATE_KEY and TAURI_SIGNING_PRIVATE_KEY_PASSWORD secrets (Settings → Secrets and variables → Actions) before publishing a release."
+            exit 1
+          fi
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "::error::The tag ${GITHUB_REF_NAME} doesn't match the version ${version} in src-tauri/tauri.conf.json."
+            exit 1
+          fi
+          # Release builds also make the signed update files.
+          node -e "const fs=require('fs');const p='src-tauri/tauri.conf.json';const c=JSON.parse(fs.readFileSync(p,'utf8'));c.bundle.createUpdaterArtifacts=true;fs.writeFileSync(p,JSON.stringify(c,null,2))"
+          {
+            echo 'notes<<PETAL_NOTES_END'
+            cat release-notes.md
+            echo 'PETAL_NOTES_END'
+          } >> "$GITHUB_OUTPUT"
+        id: release
+
       - run: npm ci
 
       - name: Check the code
@@ -38,11 +66,15 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
           releaseName: Petal ${{ github.ref_name }}
-          releaseBody: Download the -setup.exe file below and run it. Windows may say "Windows protected your PC" the first time; click More info, then Run anyway.
+          releaseBody: ${{ steps.release.outputs.notes }}
           releaseDraft: false
+          prerelease: false
+          includeUpdaterJson: true
 
       - name: Attach installer to this run
         uses: actions/upload-artifact@v4

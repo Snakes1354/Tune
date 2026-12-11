@@ -1,6 +1,6 @@
 [package]
 name = "petal"
-version = "0.2.0"
+version = "0.3.0"
 description = "Petal: a light, customizable music player"
 authors = ["Snakes1354"]
 edition = "2024"
@@ -41,6 +41,9 @@ windows-sys = { version = "0.59", features = [
   "Win32_Graphics_Gdi",
   "Win32_System_Threading",
 ] }
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls", "system-proxy"] }
 
 [profile.release]
 codegen-units = 1
