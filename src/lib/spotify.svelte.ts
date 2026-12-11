@@ -105,6 +105,12 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** Explains Spotify's error answers in plain words. */
 function explain(status: number, reason?: string, message?: string): string {
   if (reason === "NO_ACTIVE_DEVICE") return "The Spotify app isn't running. Petal will try to start it.";
+  if (message && /premium/i.test(message) && /owner/i.test(message))
+    return "Spotify says the account that made your Client ID's app (on developer.spotify.com) needs Spotify Premium. Make the app while signed in to your Premium account, then paste its Client ID into Petal.";
+  if (message && /premium/i.test(message))
+    return "Spotify says this needs an active Spotify Premium subscription.";
+  if (message && /not be registered|not registered/i.test(message))
+    return "Spotify says your account isn't on your app's user list. On developer.spotify.com, open your app, then Settings → User Management, and add your Spotify email.";
   if (reason === "PREMIUM_REQUIRED" || status === 403)
     return "Spotify refused this. Playing music this way needs Spotify Premium, and your Client ID's app must list your account.";
   if (status === 404) return "Spotify couldn't find that.";
@@ -161,7 +167,7 @@ class Spotify {
       const token = await invoke<string | null>("spotify_token");
       if (token) await this.afterSignIn();
     } catch (e) {
-      this.error = String(e);
+      this.error = String((e as Error)?.message ?? e);
     } finally {
       this.checking = false;
     }
@@ -174,7 +180,7 @@ class Spotify {
       await invoke("spotify_sign_in", { clientId: app.settings.spotifyClientId.trim() });
       await this.afterSignIn();
     } catch (e) {
-      this.error = String(e);
+      this.error = String((e as Error)?.message ?? e);
     } finally {
       this.signingIn = false;
     }
@@ -236,7 +242,15 @@ class Spotify {
     }
     if (res.status === 204 || res.status === 202) return null as T;
     const text = await res.text();
-    const json = text ? JSON.parse(text) : null;
+    // Spotify sometimes answers with a plain sentence instead of data
+    // (for example "Active premium subscription required…").
+    let json: any = null;
+    try {
+      json = text ? JSON.parse(text) : null;
+    } catch {
+      if (res.ok) throw new SpotifyError("Spotify sent an answer Petal couldn't read. Try again in a moment.", res.status);
+      throw new SpotifyError(explain(res.status, undefined, text.trim().slice(0, 200)), res.status);
+    }
     if (!res.ok) {
       const reason = json?.error?.reason;
       throw new SpotifyError(explain(res.status, reason, json?.error?.message), res.status, reason);
