@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 use walkdir::WalkDir;
 
-/// File types Tune plays. The webview decodes all of them natively.
+/// File types Petal plays. The webview decodes all of them natively.
 pub const AUDIO_EXTENSIONS: [&str; 6] = ["mp3", "flac", "m4a", "wav", "ogg", "opus"];
 
 /// Picture files used as a Folder Cover, in order of preference.

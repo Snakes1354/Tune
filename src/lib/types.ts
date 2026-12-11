@@ -49,7 +49,7 @@ export interface SavedData {
   recentlyPlayed: string[];
 }
 
-/** Where the user left off, restored when Tune opens. */
+/** Where the user left off, restored when Petal opens. */
 export interface Session {
   view: View;
   queue: string[];

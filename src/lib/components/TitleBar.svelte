@@ -5,7 +5,7 @@
 
 <header data-tauri-drag-region>
   <div class="name" data-tauri-drag-region>
-    <span class="dot"></span>Tune
+    <span class="dot"></span>Petal
   </div>
   <div class="buttons">
     <button aria-label="Shrink to Mini-Player" title="Mini-Player" onclick={enterMini}><Icon name="mini" size={14} /></button>

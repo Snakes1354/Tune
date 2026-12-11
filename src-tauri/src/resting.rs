@@ -1,6 +1,6 @@
 //! Resting: while a full-screen program (usually a game) is in front,
-//! Tune hides its window so it stops drawing, and keeps the music playing.
-//! When the program closes, Tune comes back if it was showing before.
+//! Petal hides its window so it stops drawing, and keeps the music playing.
+//! When the program closes, Petal comes back if it was showing before.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;

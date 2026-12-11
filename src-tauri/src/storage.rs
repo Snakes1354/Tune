@@ -1,4 +1,4 @@
-//! Saves and loads Tune's JSON files (settings, saved lists, last session)
+//! Saves and loads Petal's JSON files (settings, saved lists, last session)
 //! in the app's config folder. The frontend owns the shape of each file.
 
 use std::fs;

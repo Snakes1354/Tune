@@ -1,4 +1,4 @@
-# Tune
+# Petal
 
 A personal, customizable music app for Windows that plays Spotify Premium music and the user's own music files, and stays out of the way while games run.
 
@@ -26,11 +26,11 @@ _Avoid_: Local playlist, offline playlist
 The user's Spotify list of saved Spotify Songs.
 
 **Liked Files**:
-Tune's own list of saved Local Files, kept only on the PC.
+Petal's own list of saved Local Files, kept only on the PC.
 _Avoid_: Favourites, liked songs (for files)
 
 **Music Folder**:
-The one folder on the PC that Tune reads Local Files from; the user can change it.
+The one folder on the PC that Petal reads Local Files from; the user can change it.
 _Avoid_: Library folder
 
 ## Pictures
@@ -68,7 +68,7 @@ _Avoid_: Full-screen mode
 A setting that shrinks rows so more songs fit on screen.
 
 **Resting**:
-The state Tune enters while a full-screen program runs: hidden in the tray, not drawing, music still playing.
+The state Petal enters while a full-screen program runs: hidden in the tray, not drawing, music still playing.
 _Avoid_: Game mode, sleep, background mode
 
 **Theme**:

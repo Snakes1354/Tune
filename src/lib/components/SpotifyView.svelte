@@ -10,7 +10,7 @@
       This tab will show your Spotify playlists, Liked Songs and search, and play them through your Premium account, so
       everything you play here counts toward your Spotify Wrapped.
     </p>
-    <p class="muted">For now, Tune plays the music files in your Music Folder (the My Files tab).</p>
+    <p class="muted">For now, Petal plays the music files in your Music Folder (the My Files tab).</p>
   </div>
 </div>
 

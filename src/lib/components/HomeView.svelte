@@ -86,7 +86,7 @@
 
   {#if app.files.length === 0 && !app.scanning}
     <div class="welcome">
-      <h2>Welcome to Tune</h2>
+      <h2>Welcome to Petal</h2>
       <p class="muted">
         No music files were found{app.settings.musicFolder ? ` in ${app.settings.musicFolder}` : ""}. Choose your Music
         Folder in Settings. Spotify arrives in the next update.

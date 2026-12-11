@@ -1,4 +1,4 @@
-# Tune
+# Petal
 
 A light, customizable music player for Windows. It plays the music files on your PC now, and your Spotify Premium music in the next update. It gets out of the way while you game.
 
@@ -12,8 +12,8 @@ A light, customizable music player for Windows. It plays the music files on your
 - **Mini-Player:** a small always-on-top bar (button at the top right)
 - **Themes:** Midnight, Light, OLED Black, Neon, any accent colour, compact mode, your own background picture
 - **Shortcut keys** that work inside games (Ctrl+Alt+Space play/pause, Ctrl+Alt+arrows to skip and change volume), plus media keys
-- **Resting:** when a full-screen game is in front, Tune hides to the tray and stops drawing; the music keeps playing
-- Closing the window hides Tune to the tray; quit from the tray icon's menu
+- **Resting:** when a full-screen game is in front, Petal hides to the tray and stops drawing; the music keeps playing
+- Closing the window hides Petal to the tray; quit from the tray icon's menu
 - Reopens where you left off
 
 ## Coming next
@@ -23,7 +23,7 @@ A light, customizable music player for Windows. It plays the music files on your
 
 ## Getting the installer
 
-Every push to `main` builds the installer on GitHub: open the **Actions** tab, click the latest **Build Windows installer** run, and download **Tune-Windows-installer** under Artifacts. Unzip it and run the `-setup.exe`.
+Every push to `main` builds the installer on GitHub: open the **Actions** tab, click the latest **Build Windows installer** run, and download **Petal-Windows-installer** under Artifacts. Unzip it and run the `-setup.exe`.
 
 Windows may say **"Windows protected your PC"** the first time, because the app isn't signed with a paid certificate. Click **More info**, then **Run anyway**.
 

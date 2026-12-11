@@ -142,12 +142,12 @@
   <section>
     <h2>Gaming and startup</h2>
     <div class="row">
-      <span>Rest while a full-screen game is running <small class="muted">hides Tune to the tray; music keeps playing</small></span>
+      <span>Rest while a full-screen game is running <small class="muted">hides Petal to the tray; music keeps playing</small></span>
       <input type="checkbox" class="toggle" aria-label="Rest while a full-screen game is running" checked={app.settings.autoRest} onchange={(e) => { set("autoRest", e.currentTarget.checked); invoke("set_auto_rest", { enabled: e.currentTarget.checked }); }} />
     </div>
     <div class="row">
-      <span>Start Tune when Windows starts</span>
-      <input type="checkbox" class="toggle" aria-label="Start Tune when Windows starts" checked={app.settings.startWithWindows} onchange={(e) => setStartWithWindows(e.currentTarget.checked)} />
+      <span>Start Petal when Windows starts</span>
+      <input type="checkbox" class="toggle" aria-label="Start Petal when Windows starts" checked={app.settings.startWithWindows} onchange={(e) => setStartWithWindows(e.currentTarget.checked)} />
     </div>
   </section>
 </div>

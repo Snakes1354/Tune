@@ -26,7 +26,7 @@
 <nav>
   <div class="brand">
     <div class="logo"><Icon name="music" size={18} /></div>
-    <span>Tune</span>
+    <span>Petal</span>
   </div>
 
   {#each main as item}

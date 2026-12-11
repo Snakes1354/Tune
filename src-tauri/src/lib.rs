@@ -1,5 +1,6 @@
 mod library;
 mod resting;
+mod spotify;
 mod storage;
 
 use std::path::PathBuf;
@@ -27,16 +28,16 @@ fn quit_app(app: AppHandle) {
 }
 
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
-    let show = MenuItem::with_id(app, "show", "Show Tune", true, None::<&str>)?;
+    let show = MenuItem::with_id(app, "show", "Show Petal", true, None::<&str>)?;
     let play = MenuItem::with_id(app, "playPause", "Play / Pause", true, None::<&str>)?;
     let next = MenuItem::with_id(app, "next", "Next", true, None::<&str>)?;
     let prev = MenuItem::with_id(app, "previous", "Previous", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit Tune", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Quit Petal", true, None::<&str>)?;
     let sep = PredefinedMenuItem::separator(app)?;
     let menu = Menu::with_items(app, &[&show, &sep, &play, &next, &prev, &sep, &quit])?;
 
-    let mut tray = TrayIconBuilder::with_id("tune")
-        .tooltip("Tune")
+    let mut tray = TrayIconBuilder::with_id("petal")
+        .tooltip("Petal")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
@@ -69,7 +70,7 @@ pub fn run() {
     let resting_state = Arc::new(resting::RestingState { enabled: AtomicBool::new(true) });
 
     tauri::Builder::default()
-        // Opening Tune a second time just brings the first one forward.
+        // Opening Petal a second time just brings the first one forward.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(
@@ -77,6 +78,8 @@ pub fn run() {
             None,
         ))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .manage(spotify::SpotifyState::new())
         // cover://<file path> serves a Local File's Cover Art, read on demand
         // so pictures are never all held in memory at once.
         .register_asynchronous_uri_scheme_protocol("cover", |_ctx, request, responder| {
@@ -102,7 +105,7 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            // The close button hides Tune to the tray; music keeps playing.
+            // The close button hides Petal to the tray; music keeps playing.
             if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
                 let _ = window.hide();
@@ -115,7 +118,13 @@ pub fn run() {
             library::scan_music_folder,
             library::allow_picture,
             resting::set_auto_rest,
+            spotify::spotify_sign_in,
+            spotify::spotify_token,
+            spotify::spotify_sign_out,
+            spotify::computer_name,
+            spotify::start_spotify_app,
+            spotify::set_spotify_app_hidden,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Tune");
+        .expect("error while running Petal");
 }
