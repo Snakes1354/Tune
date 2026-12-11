@@ -7,7 +7,12 @@
   import { controls } from "$lib/controls.svelte";
 
   const now = $derived(controls.now);
-  const backdrop = $derived(now ? (now.bigCoverUrl ?? (now.coverPath ? coverUrl(now.coverPath) : null)) : null);
+  // The background: the cover blurred (a tiny copy is enough, since the blur
+  // hides detail), the accent colour, or plain, as set in Settings.
+  const style = $derived(app.settings.nowPlayingBackground === "cover" && !app.settings.effects ? "accent" : app.settings.nowPlayingBackground);
+  const backdrop = $derived(
+    style === "cover" && now ? (now.coverUrl ?? (now.coverPath ? coverUrl(now.coverPath, 48) : null)) : null,
+  );
 
   // What plays next: Petal's own queue, or the Spotify app's.
   const upNext = $derived(
@@ -16,14 +21,15 @@
       : player.upNext.slice(0, 4).map((f) => ({ key: f.path, title: f.title, artist: f.artist, path: f.path, url: null })),
   );
   $effect(() => {
-    if (controls.source === "spotify") {
+    // Only ask Spotify for the queue when it's shown.
+    if (controls.source === "spotify" && app.settings.showNextUp) {
       spotify.playback?.item?.uri;
       spotify.loadQueue();
     }
   });
 </script>
 
-<div class="np">
+<div class="np" class:accent={style === "accent"}>
   {#if backdrop}
     <img class="blur" src={backdrop} alt="" aria-hidden="true" />
   {/if}
@@ -63,6 +69,7 @@
             <button class="ctl" class:on={now.repeat !== "off"} aria-label="Repeat: {now.repeat}" onclick={() => controls.cycleRepeat()}><Icon name={now.repeat === "one" ? "repeatOne" : "repeat"} size={22} /></button>
           </div>
 
+          {#if app.settings.showNextUp}
           <div class="queue">
             <span class="kicker">Next up</span>
             {#each upNext as q (q.key)}
@@ -74,6 +81,7 @@
               <small class="dim">Nothing else in the queue.</small>
             {/each}
           </div>
+          {/if}
         </div>
       </div>
     {:else}
@@ -90,6 +98,9 @@
     overflow: hidden;
     background: #0b0c10;
     color: #fff;
+  }
+  .np.accent {
+    background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 55%, #0b0c10), #0b0c10 75%);
   }
   .blur {
     position: absolute;
@@ -127,7 +138,7 @@
   .round {
     width: 44px;
     height: 44px;
-    border-radius: 22px;
+    border-radius: calc(22px * var(--r, 1));
     border: 0;
     background: rgba(255, 255, 255, 0.12);
     color: #fff;
@@ -199,7 +210,7 @@
   .playbig {
     width: 72px;
     height: 72px;
-    border-radius: 36px;
+    border-radius: calc(36px * var(--r, 1));
     border: 0;
     background: #fff;
     color: #111;
@@ -209,7 +220,7 @@
   }
   .queue {
     padding: 14px 16px;
-    border-radius: 14px;
+    border-radius: calc(14px * var(--r, 1));
     background: rgba(0, 0, 0, 0.28);
     display: flex;
     flex-direction: column;

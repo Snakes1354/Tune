@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon, { type IconName } from "./Icon.svelte";
   import { app } from "$lib/state.svelte";
-  import type { View } from "$lib/types";
+  import type { SidebarItemId, View } from "$lib/types";
 
   const v = $derived(app.view);
   const isFiles = $derived(["files", "artist", "album", "playlist"].includes(v.kind));
@@ -16,57 +16,77 @@
     app.go({ kind: "playlist", id });
   }
 
-  const main: { label: string; icon: IconName; view: View; active: () => boolean }[] = [
-    { label: "Home", icon: "home", view: { kind: "home" }, active: () => v.kind === "home" },
-    { label: "Spotify", icon: "cloud", view: { kind: "spotify" }, active: () => ["spotify", "spPlaylist", "spAlbum", "spArtist"].includes(v.kind) },
-    { label: "My Files", icon: "folder", view: { kind: "files", list: "songs" }, active: () => isFiles },
-  ];
+  const tabs: Record<Exclude<SidebarItemId, "filePlaylists">, { label: string; icon: IconName; view: View; active: () => boolean }> = {
+    home: { label: "Home", icon: "home", view: { kind: "home" }, active: () => v.kind === "home" },
+    spotify: { label: "Spotify", icon: "cloud", view: { kind: "spotify" }, active: () => ["spotify", "spPlaylist", "spAlbum", "spArtist"].includes(v.kind) },
+    files: { label: "My Files", icon: "folder", view: { kind: "files", list: "songs" }, active: () => isFiles },
+  };
+  // Order and visibility come from Settings → Layout.
+  const items = $derived(app.settings.sidebarItems.filter((i) => i.visible));
+  const collapsed = $derived(app.settings.sidebarCollapsed);
 </script>
 
-<nav>
+<nav class:collapsed>
   <div class="brand">
     <div class="logo"><Icon name="music" size={18} /></div>
-    <span>Petal</span>
+    {#if !collapsed}<span>Petal</span>{/if}
   </div>
 
-  {#each main as item}
-    <button class="tab" class:active={item.active()} onclick={() => app.go(item.view)}>
-      <Icon name={item.icon} />{item.label}
-    </button>
+  {#each items as entry (entry.id)}
+    {#if entry.id === "filePlaylists"}
+      {#if collapsed}
+        <button class="tab" class:active={v.kind === "playlist" || (v.kind === "files" && v.list === "liked")} title="File Playlists" aria-label="Liked Files and File Playlists" onclick={() => app.go({ kind: "files", list: "liked" })}>
+          <Icon name="heart" />
+        </button>
+      {:else}
+        <div class="heading">
+          <span>File Playlists</span>
+          <button class="icon-btn small" aria-label="New File Playlist" title="New File Playlist" onclick={() => (naming = true)}>
+            <Icon name="plus" size={16} />
+          </button>
+        </div>
+
+        <div class="lists">
+          <button class="item" class:current={v.kind === "files" && v.list === "liked"} onclick={() => app.go({ kind: "files", list: "liked" })}>
+            Liked Files
+          </button>
+          {#each app.data.filePlaylists as p (p.id)}
+            <button class="item ellipsis" class:current={v.kind === "playlist" && v.id === p.id} onclick={() => app.go({ kind: "playlist", id: p.id })}>
+              {p.name}
+            </button>
+          {/each}
+          {#if naming}
+            <form onsubmit={(e) => { e.preventDefault(); create(); }}>
+              <!-- svelte-ignore a11y_autofocus -->
+              <input
+                autofocus
+                placeholder="Playlist name"
+                aria-label="New playlist name"
+                bind:value={newName}
+                onblur={() => (newName.trim() ? create() : (naming = false))}
+                onkeydown={(e) => e.key === "Escape" && (naming = false)} />
+            </form>
+          {/if}
+        </div>
+      {/if}
+    {:else}
+      {@const item = tabs[entry.id]}
+      <button class="tab" class:active={item.active()} title={collapsed ? item.label : undefined} aria-label={collapsed ? item.label : undefined} onclick={() => app.go(item.view)}>
+        <Icon name={item.icon} />{#if !collapsed}{item.label}{/if}
+      </button>
+    {/if}
   {/each}
 
-  <div class="heading">
-    <span>File Playlists</span>
-    <button class="icon-btn small" aria-label="New File Playlist" title="New File Playlist" onclick={() => (naming = true)}>
-      <Icon name="plus" size={16} />
-    </button>
-  </div>
-
-  <div class="lists">
-    <button class="item" class:current={v.kind === "files" && v.list === "liked"} onclick={() => app.go({ kind: "files", list: "liked" })}>
-      Liked Files
-    </button>
-    {#each app.data.filePlaylists as p (p.id)}
-      <button class="item ellipsis" class:current={v.kind === "playlist" && v.id === p.id} onclick={() => app.go({ kind: "playlist", id: p.id })}>
-        {p.name}
-      </button>
-    {/each}
-    {#if naming}
-      <form onsubmit={(e) => { e.preventDefault(); create(); }}>
-        <!-- svelte-ignore a11y_autofocus -->
-        <input
-          autofocus
-          placeholder="Playlist name"
-          aria-label="New playlist name"
-          bind:value={newName}
-          onblur={() => (newName.trim() ? create() : (naming = false))}
-          onkeydown={(e) => e.key === "Escape" && (naming = false)} />
-      </form>
-    {/if}
-  </div>
-
-  <button class="tab settings" class:active={v.kind === "settings"} onclick={() => app.go({ kind: "settings" })}>
-    <Icon name="settings" />Settings
+  <div class="spacer"></div>
+  <button class="tab settings" class:active={v.kind === "settings"} title={collapsed ? "Settings" : undefined} aria-label={collapsed ? "Settings" : undefined} onclick={() => app.go({ kind: "settings" })}>
+    <Icon name="settings" />{#if !collapsed}Settings{/if}
+  </button>
+  <button
+    class="tab collapse"
+    title={collapsed ? "Show the full sidebar" : "Shrink the sidebar to icons"}
+    aria-label={collapsed ? "Show the full sidebar" : "Shrink the sidebar to icons"}
+    onclick={() => { app.settings.sidebarCollapsed = !collapsed; app.saveSettings(); }}>
+    <Icon name={collapsed ? "chevronRight" : "chevronLeft"} />{#if !collapsed}<span class="muted small-text">Shrink</span>{/if}
   </button>
 </nav>
 
@@ -93,9 +113,9 @@
   .logo {
     width: 32px;
     height: 32px;
-    border-radius: 9px;
+    border-radius: calc(9px * var(--r, 1));
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -103,7 +123,7 @@
   .tab {
     height: 42px;
     border: 0;
-    border-radius: 10px;
+    border-radius: calc(10px * var(--r, 1));
     padding: 0 12px;
     display: flex;
     align-items: center;
@@ -119,7 +139,7 @@
   }
   .tab.active {
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
   }
   .heading {
     margin: 18px 4px 4px 12px;
@@ -137,7 +157,7 @@
     height: 28px;
   }
   .lists {
-    flex: 1;
+    flex: 0 1 auto;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
@@ -148,7 +168,7 @@
     background: transparent;
     text-align: left;
     padding: 8px 12px;
-    border-radius: 8px;
+    border-radius: calc(8px * var(--r, 1));
     color: var(--muted);
   }
   .item:hover {
@@ -162,12 +182,34 @@
     width: 100%;
     margin-top: 4px;
     padding: 8px 12px;
-    border-radius: 8px;
+    border-radius: calc(8px * var(--r, 1));
     border: 1px solid var(--line);
     background: var(--bg);
     outline: none;
   }
   .settings {
     margin-top: 8px;
+  }
+  .spacer {
+    flex: 1;
+  }
+  .collapse {
+    height: 34px;
+  }
+  .small-text {
+    font-size: 12px;
+    font-weight: 500;
+  }
+  nav.collapsed {
+    width: 68px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  nav.collapsed .brand {
+    padding: 0 6px 16px;
+  }
+  nav.collapsed .tab {
+    justify-content: center;
+    padding: 0;
   }
 </style>

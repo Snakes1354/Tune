@@ -9,7 +9,11 @@
   let customizing = $state(false);
 
   const hour = new Date().getHours();
-  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const greeting = $derived.by(() => {
+    const words = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+    const name = app.settings.greetingName.trim();
+    return name ? `${words}, ${name}` : words;
+  });
 
   const cards = $derived.by((): Record<HomeSectionId, Card[]> => {
     const recentFiles = app.filesFor(app.data.recentlyPlayed);
@@ -82,7 +86,7 @@
 
 <div class="page">
   <div class="top">
-    <h1>{greeting}</h1>
+    {#if app.settings.showGreeting}<h1>{greeting}</h1>{:else}<h1 class="plain">Home</h1>{/if}
     <button class="pill" aria-expanded={customizing} onclick={() => (customizing = !customizing)}>
       <Icon name="sliders" size={15} />{customizing ? "Done" : "Customize Home"}
     </button>
@@ -155,7 +159,7 @@
   }
   .customize {
     padding: 14px 16px;
-    border-radius: 12px;
+    border-radius: calc(12px * var(--r, 1));
     background: var(--panel);
     display: flex;
     flex-direction: column;
@@ -175,7 +179,7 @@
   }
   .welcome {
     padding: 28px;
-    border-radius: 14px;
+    border-radius: calc(14px * var(--r, 1));
     background: var(--panel);
     display: flex;
     flex-direction: column;

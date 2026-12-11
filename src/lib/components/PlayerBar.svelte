@@ -9,6 +9,8 @@
 
   const now = $derived(controls.now);
   const message = $derived(controls.source === "spotify" ? spotify.error : player.error);
+  // Which buttons show, from Settings → Layout.
+  const show = $derived(app.settings.playerButtons);
 </script>
 
 <footer>
@@ -21,13 +23,13 @@
         <span class="title ellipsis">{now.title}</span>
         <button class="artist ellipsis" onclick={() => controls.openArtist()}>{now.artist}</button>
       </div>
-      <button
+      {#if show.like}<button
         class="icon-btn"
         class:on={now.liked}
         aria-label={now.liked ? `Remove from ${now.source === "spotify" ? "Liked Songs" : "Liked Files"}` : `Add to ${now.source === "spotify" ? "Liked Songs" : "Liked Files"}`}
         onclick={() => controls.toggleLike()}>
         <Icon name={now.liked ? "heartFilled" : "heart"} />
-      </button>
+      </button>{/if}
     {:else}
       <span class="muted">Nothing playing</span>
     {/if}
@@ -35,15 +37,15 @@
 
   <div class="controls">
     <div class="buttons">
-      <button class="icon-btn" class:on={now?.shuffle} aria-label="Shuffle" aria-pressed={!!now?.shuffle} onclick={() => controls.toggleShuffle()}><Icon name="shuffle" /></button>
+      {#if show.shuffle}<button class="icon-btn" class:on={now?.shuffle} aria-label="Shuffle" aria-pressed={!!now?.shuffle} onclick={() => controls.toggleShuffle()}><Icon name="shuffle" /></button>{/if}
       <button class="icon-btn" aria-label="Previous" onclick={() => controls.previous()}><Icon name="previous" size={20} /></button>
       <button class="play" aria-label={now?.playing ? "Pause" : "Play"} onclick={() => controls.toggle()}>
         <Icon name={now?.playing ? "pause" : "play"} size={18} />
       </button>
       <button class="icon-btn" aria-label="Next" onclick={() => controls.next()}><Icon name="next" size={20} /></button>
-      <button class="icon-btn" class:on={now && now.repeat !== "off"} aria-label="Repeat: {now?.repeat ?? 'off'}" onclick={() => controls.cycleRepeat()}>
+      {#if show.repeat}<button class="icon-btn" class:on={now && now.repeat !== "off"} aria-label="Repeat: {now?.repeat ?? 'off'}" onclick={() => controls.cycleRepeat()}>
         <Icon name={now?.repeat === "one" ? "repeatOne" : "repeat"} />
-      </button>
+      </button>{/if}
     </div>
     <div class="seek">
       <span>{formatTime(now?.position ?? 0)}</span>
@@ -61,15 +63,17 @@
 
   <div class="right">
     {#if message}<span class="error ellipsis" title={message}>{message}</span>{/if}
-    {#if now}
+    {#if now && show.source}
       <span class="tag" title={now.deviceName ? `Playing on ${now.deviceName}` : ""}>{now.source === "spotify" ? "Spotify" : "Local File"}</span>
     {/if}
-    {#if controls.source === "spotify" && spotify.connected}<DevicePicker />{/if}
-    <button class="icon-btn" aria-label="Open Now Playing" title="Now Playing" onclick={() => (app.nowPlayingOpen = !app.nowPlayingOpen)}><Icon name="queue" /></button>
+    {#if show.devices && controls.source === "spotify" && spotify.connected}<DevicePicker />{/if}
+    {#if show.nowPlaying}<button class="icon-btn" aria-label="Open Now Playing" title="Now Playing" onclick={() => (app.nowPlayingOpen = !app.nowPlayingOpen)}><Icon name="queue" /></button>{/if}
+    {#if show.volume}
     <button class="icon-btn" aria-label={now?.volume === 0 ? "Unmute" : "Mute"} onclick={() => controls.setVolume(now?.volume === 0 ? 0.8 : 0)}>
       <Icon name={now?.volume === 0 ? "mute" : "volume"} />
     </button>
     <input class="vol" type="range" aria-label="Volume" min="0" max="1" step="0.01" value={now?.volume ?? player.volume} onchange={(e) => controls.setVolume(+e.currentTarget.value)} oninput={(e) => controls.source === "local" && controls.setVolume(+e.currentTarget.value)} />
+    {/if}
   </div>
 </footer>
 
@@ -95,7 +99,7 @@
     border: 0;
     padding: 0;
     background: none;
-    border-radius: 8px;
+    border-radius: calc(8px * var(--r, 1));
   }
   .text {
     display: flex;
@@ -132,10 +136,10 @@
   .play {
     width: 44px;
     height: 44px;
-    border-radius: 22px;
+    border-radius: calc(22px * var(--r, 1));
     border: 0;
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -163,7 +167,7 @@
     color: var(--muted);
     padding: 3px 8px;
     border: 1px solid var(--line);
-    border-radius: 6px;
+    border-radius: calc(6px * var(--r, 1));
     white-space: nowrap;
   }
   .error {

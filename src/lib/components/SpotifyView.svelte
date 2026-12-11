@@ -195,7 +195,7 @@
   .tabs button {
     height: 34px;
     padding: 0 14px;
-    border-radius: 17px;
+    border-radius: calc(17px * var(--r, 1));
     border: 0;
     background: var(--panel-2);
     font-weight: 600;
@@ -236,7 +236,7 @@
   .name {
     height: 36px;
     padding: 0 12px;
-    border-radius: 18px;
+    border-radius: calc(18px * var(--r, 1));
     border: 1px solid var(--line);
     background: var(--bg);
     outline: none;
@@ -248,7 +248,7 @@
     max-width: 560px;
     height: 44px;
     padding: 0 16px;
-    border-radius: 22px;
+    border-radius: calc(22px * var(--r, 1));
     background: var(--panel);
     color: var(--muted);
   }

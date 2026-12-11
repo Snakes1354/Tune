@@ -1,4 +1,8 @@
 /* Themes. Each sets the same colour names; the accent colour comes from Settings. */
+:root {
+  --on-accent: #fff;
+  --r: 1;
+}
 :root,
 [data-theme="midnight"] {
   --bg: #12131a;
@@ -33,6 +37,15 @@
   --hover: rgba(255, 255, 255, 0.06);
   --shadow: rgba(0, 0, 0, 0.6);
 }
+/* Custom: the user picks background, panel and text; the rest is mixed from those. */
+[data-theme="custom"] {
+  --panel-2: color-mix(in srgb, var(--panel), var(--text) 7%);
+  --chrome: color-mix(in srgb, var(--bg), #000 30%);
+  --muted: color-mix(in srgb, var(--text) 62%, var(--panel));
+  --line: color-mix(in srgb, var(--panel), var(--text) 13%);
+  --hover: color-mix(in srgb, var(--text) 7%, transparent);
+  --shadow: rgba(0, 0, 0, 0.4);
+}
 [data-theme="neon"] {
   --bg: #0e0b1a;
   --panel: #17122b;
@@ -55,7 +68,7 @@ body {
   overflow: hidden;
   background: var(--bg);
   color: var(--text);
-  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-family: var(--font, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif);
   font-size: 14px;
   user-select: none;
   -webkit-font-smoothing: antialiased;
@@ -74,12 +87,20 @@ select {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-/* While Resting, stop all motion. */
+/* While Resting, or with Effects off, stop all motion. */
 .resting *,
 .resting *::before,
-.resting *::after {
+.resting *::after,
+.no-effects *,
+.no-effects *::before,
+.no-effects *::after {
   animation: none !important;
   transition: none !important;
+}
+/* Effects off: no shadows or blur either (lighter on older PCs). */
+.no-effects * {
+  box-shadow: none !important;
+  backdrop-filter: none !important;
 }
 
 .icon-btn {
@@ -89,7 +110,7 @@ select {
   width: 36px;
   height: 36px;
   border: 0;
-  border-radius: 18px;
+  border-radius: calc(18px * var(--r, 1));
   background: transparent;
   color: var(--muted);
 }
@@ -103,7 +124,7 @@ select {
 .pill {
   height: 36px;
   padding: 0 16px;
-  border-radius: 18px;
+  border-radius: calc(18px * var(--r, 1));
   border: 1px solid var(--line);
   background: transparent;
   font-weight: 600;
@@ -118,7 +139,7 @@ select {
 .pill.primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 .muted {
   color: var(--muted);
@@ -138,7 +159,7 @@ h3 {
 }
 ::-webkit-scrollbar-thumb {
   background: var(--line);
-  border-radius: 5px;
+  border-radius: calc(5px * var(--r, 1));
 }
 input[type="range"] {
   accent-color: var(--accent);

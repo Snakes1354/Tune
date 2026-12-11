@@ -80,5 +80,17 @@ The state Petal enters while a full-screen program runs: hidden in the tray, not
 _Avoid_: Game mode, sleep, background mode
 
 **Theme**:
-A named set of colours for the whole app (Midnight, Light, OLED Black, Neon), combined with the user's Accent Colour.
+A named set of colours for the whole app (Midnight, Light, OLED Black, Neon, or Custom with the user's own background, panel and text colours), combined with the user's Accent Colour.
 _Avoid_: Skin, style
+
+**Sidebar**:
+The column on the left of the Main Window with Home, Spotify, My Files, File Playlists and Settings. The user picks its order and which items show, and can shrink it to icons.
+_Avoid_: Menu, navigation
+
+**Effects**:
+Blur, shadows and animations. A setting turns them all off, which is lighter on older PCs.
+_Avoid_: Animations (for all of them), eye candy
+
+**Setup File**:
+A file holding the user's choices (look, layout, shortcut keys and so on), saved from Settings and loaded on this or another PC. Never holds the Music Folder or the Spotify sign-in.
+_Avoid_: Settings file, profile, backup (for the file itself)

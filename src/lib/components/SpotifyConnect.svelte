@@ -80,7 +80,7 @@
   .card {
     max-width: 640px;
     padding: 30px 32px;
-    border-radius: 16px;
+    border-radius: calc(16px * var(--r, 1));
     background: var(--panel);
     display: flex;
     flex-direction: column;
@@ -90,9 +90,9 @@
   .badge {
     width: 52px;
     height: 52px;
-    border-radius: 14px;
+    border-radius: calc(14px * var(--r, 1));
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -123,7 +123,7 @@
   }
   code {
     padding: 1px 6px;
-    border-radius: 4px;
+    border-radius: calc(4px * var(--r, 1));
     background: var(--bg);
     font-family: Consolas, monospace;
     font-size: 13px;
@@ -148,7 +148,7 @@
   .field input {
     height: 42px;
     padding: 0 14px;
-    border-radius: 10px;
+    border-radius: calc(10px * var(--r, 1));
     border: 1px solid var(--line);
     background: var(--bg);
     outline: none;

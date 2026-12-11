@@ -50,8 +50,8 @@ class Player {
     });
     this.audio.addEventListener("loadedmetadata", () => (this.duration = this.audio.duration));
     this.audio.addEventListener("timeupdate", () => {
-      // While Resting nothing is on screen, so skip the screen updates.
-      if (!app.resting) this.position = this.audio.currentTime;
+      // Nothing to update on screen while Resting or hidden in the tray.
+      if (!app.resting && !document.hidden) this.position = this.audio.currentTime;
       if (Date.now() - this.lastSessionSave > 10_000) this.saveSession();
     });
     this.audio.addEventListener("ended", () => this.onEnded());

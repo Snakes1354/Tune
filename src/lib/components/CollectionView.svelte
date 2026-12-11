@@ -98,7 +98,7 @@
     font-size: 28px;
     font-weight: 700;
     padding: 4px 10px;
-    border-radius: 8px;
+    border-radius: calc(8px * var(--r, 1));
     border: 1px solid var(--line);
     background: var(--bg);
     outline: none;

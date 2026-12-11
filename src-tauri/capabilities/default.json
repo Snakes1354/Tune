@@ -24,7 +24,9 @@
     "autostart:allow-enable",
     "autostart:allow-disable",
     "autostart:allow-is-enabled",
+    "core:webview:allow-set-webview-zoom",
     "dialog:allow-open",
+    "dialog:allow-save",
     "opener:default"
   ]
 }

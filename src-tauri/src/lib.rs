@@ -4,7 +4,7 @@ mod spotify;
 mod storage;
 
 use std::path::PathBuf;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use tauri::http::{Response, StatusCode};
@@ -27,6 +27,26 @@ fn quit_app(app: AppHandle) {
     app.exit(0);
 }
 
+/// Whether the window's close button (and Alt+F4) hides Petal to the
+/// tray, or quits it. Set from Settings.
+static CLOSE_TO_TRAY: AtomicBool = AtomicBool::new(true);
+
+#[tauri::command]
+fn set_close_to_tray(enabled: bool) {
+    CLOSE_TO_TRAY.store(enabled, Ordering::Relaxed);
+}
+
+/// Asks the webview to save where you left off and quit. If it doesn't
+/// answer within two seconds, quits anyway.
+fn quit_soon(app: &AppHandle) {
+    let _ = app.emit("control", "quit");
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_secs(2));
+        app.exit(0);
+    });
+}
+
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     let show = MenuItem::with_id(app, "show", "Show Petal", true, None::<&str>)?;
     let play = MenuItem::with_id(app, "playPause", "Play / Pause", true, None::<&str>)?;
@@ -42,7 +62,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "show" => show_main(app),
-            "quit" => app.exit(0),
+            "quit" => quit_soon(app),
             // Playback lives in the webview, so pass the button on to it.
             action => {
                 let _ = app.emit("control", action.to_string());
@@ -65,6 +85,47 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+struct CoverJob {
+    raw: String,
+    size: Option<u32>,
+    cache_dir: Option<PathBuf>,
+    responder: tauri::UriSchemeResponder,
+}
+
+/// Starts the threads that load Cover Art and returns where to send work.
+fn cover_workers() -> std::sync::mpsc::Sender<CoverJob> {
+    let (tx, rx) = std::sync::mpsc::channel::<CoverJob>();
+    let rx = Arc::new(std::sync::Mutex::new(rx));
+    for _ in 0..3 {
+        let rx = rx.clone();
+        std::thread::spawn(move || loop {
+            let job = match rx.lock() {
+                Ok(r) => match r.recv() {
+                    Ok(job) => job,
+                    Err(_) => return,
+                },
+                Err(_) => return,
+            };
+            let path = PathBuf::from(
+                percent_encoding::percent_decode_str(&job.raw).decode_utf8_lossy().into_owned(),
+            );
+            let art = match (job.size, &job.cache_dir) {
+                (Some(size), Some(dir)) => library::cover_thumbnail(dir, &path, size),
+                _ => library::cover_art(&path),
+            };
+            let response = match art {
+                Some((bytes, mime)) => Response::builder()
+                    .header("Content-Type", mime)
+                    .header("Cache-Control", "max-age=86400")
+                    .body(bytes),
+                None => Response::builder().status(StatusCode::NOT_FOUND).body(Vec::new()),
+            };
+            job.responder.respond(response.unwrap_or_else(|_| Response::new(Vec::new())));
+        });
+    }
+    tx
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let resting_state = Arc::new(resting::RestingState { enabled: AtomicBool::new(true) });
@@ -80,23 +141,22 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .manage(spotify::SpotifyState::new())
-        // cover://<file path> serves a Local File's Cover Art, read on demand
-        // so pictures are never all held in memory at once.
-        .register_asynchronous_uri_scheme_protocol("cover", |_ctx, request, responder| {
-            let raw = request.uri().path().trim_start_matches('/').to_string();
-            std::thread::spawn(move || {
-                let decoded = percent_encoding::percent_decode_str(&raw)
-                    .decode_utf8_lossy()
-                    .into_owned();
-                let response = match library::cover_art(&PathBuf::from(decoded)) {
-                    Some((bytes, mime)) => Response::builder()
-                        .header("Content-Type", mime)
-                        .header("Cache-Control", "max-age=86400")
-                        .body(bytes),
-                    None => Response::builder().status(StatusCode::NOT_FOUND).body(Vec::new()),
-                };
-                responder.respond(response.unwrap_or_else(|_| Response::new(Vec::new())));
-            });
+        // cover://<file path>?s=<pixels> serves a Local File's Cover Art,
+        // shrunk to that size (or the original with no ?s). A few worker
+        // threads do the work, so fast scrolling can't start hundreds at once.
+        .register_asynchronous_uri_scheme_protocol("cover", {
+            let jobs = cover_workers();
+            move |ctx, request, responder| {
+                let raw = request.uri().path().trim_start_matches('/').to_string();
+                let size = request
+                    .uri()
+                    .query()
+                    .and_then(|q| q.split('&').find_map(|kv| kv.strip_prefix("s=")))
+                    .and_then(|v| v.parse::<u32>().ok())
+                    .map(|v| v.clamp(32, 1024));
+                let cache_dir = ctx.app_handle().path().app_cache_dir().ok();
+                let _ = jobs.send(CoverJob { raw, size, cache_dir, responder });
+            }
         })
         .manage(resting_state.clone())
         .setup(move |app| {
@@ -105,16 +165,24 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            // The close button hides Petal to the tray; music keeps playing.
+            // The close button hides Petal to the tray (music keeps playing),
+            // or quits, as chosen in Settings.
             if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
-                let _ = window.hide();
+                if CLOSE_TO_TRAY.load(Ordering::Relaxed) {
+                    let _ = window.hide();
+                } else {
+                    quit_soon(window.app_handle());
+                }
             }
         })
         .invoke_handler(tauri::generate_handler![
             quit_app,
+            set_close_to_tray,
             storage::load_json,
             storage::save_json,
+            storage::export_setup,
+            storage::import_setup,
             library::scan_music_folder,
             library::allow_picture,
             resting::set_auto_rest,

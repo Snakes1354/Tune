@@ -4,8 +4,24 @@
   import { app } from "$lib/state.svelte";
   import { player } from "$lib/player.svelte";
   import { spotify } from "$lib/spotify.svelte";
-  import { applyShortcuts, setStartWithWindows } from "$lib/system";
-  import { SHORTCUT_NAMES, THEMES, DEFAULT_SETTINGS, type ShortcutAction } from "$lib/types";
+  import { save } from "@tauri-apps/plugin-dialog";
+  import Icon from "./Icon.svelte";
+  import { cleanSettings } from "$lib/state.svelte";
+  import { applyShortcuts, setCloseToTray, setStartWithWindows } from "$lib/system";
+  import {
+    SHORTCUT_NAMES,
+    THEMES,
+    FONTS,
+    DEFAULT_SETTINGS,
+    LOOK_KEYS,
+    SIDEBAR_NAMES,
+    PLAYER_BUTTON_NAMES,
+    SONG_COLUMN_NAMES,
+    type ShortcutAction,
+    type PlayerButtonId,
+    type SongColumnId,
+    type Settings,
+  } from "$lib/types";
 
   const ACCENTS = ["#7c5cff", "#1db98a", "#ff6b3d", "#2f8bff", "#ff2e97", "#f5b301"];
 
@@ -44,6 +60,88 @@
     app.saveSettings();
   }
 
+  const SECTIONS = [
+    { id: "look", name: "Look" },
+    { id: "layout", name: "Layout" },
+    { id: "playback", name: "Playback" },
+    { id: "spotify", name: "Spotify" },
+    { id: "folder", name: "Music Folder" },
+    { id: "keys", name: "Shortcut keys" },
+    { id: "startup", name: "Startup and gaming" },
+    { id: "backup", name: "Backup" },
+  ];
+  function jump(id: string) {
+    document.getElementById(`settings-${id}`)?.scrollIntoView({ behavior: app.settings.effects ? "smooth" : "auto", block: "start" });
+  }
+
+  const SIZES = [0.8, 0.9, 1, 1.1, 1.25];
+  const STEPS = [0.02, 0.05, 0.1, 0.2];
+
+  function moveSidebarItem(i: number, by: number) {
+    const list = app.settings.sidebarItems;
+    const j = i + by;
+    if (j < 0 || j >= list.length) return;
+    [list[i], list[j]] = [list[j], list[i]];
+    app.saveSettings();
+  }
+  function toggleSidebarItem(i: number) {
+    const list = app.settings.sidebarItems;
+    // Keep at least one page in the sidebar, so you can always get around.
+    if (list[i].visible && list.filter((x) => x.visible && x.id !== "filePlaylists").length <= 1 && list[i].id !== "filePlaylists") return;
+    list[i].visible = !list[i].visible;
+    app.saveSettings();
+  }
+  function togglePlayerButton(id: PlayerButtonId) {
+    app.settings.playerButtons[id] = !app.settings.playerButtons[id];
+    app.saveSettings();
+  }
+  function toggleColumn(id: SongColumnId) {
+    app.settings.songColumns[id] = !app.settings.songColumns[id];
+    app.saveSettings();
+  }
+
+  function resetLook() {
+    for (const k of LOOK_KEYS) (app.settings as unknown as Record<string, unknown>)[k] = structuredClone(DEFAULT_SETTINGS[k]);
+    app.saveSettings();
+  }
+
+  // ---- Backup: save the setup to a file, or load one ----
+  /** Settings that belong to this PC or account, so they aren't in a setup file. */
+  const PER_PC: (keyof Settings)[] = ["musicFolder", "backgroundImage", "spotifyClientId", "startWithWindows"];
+  let backupMessage = $state<string | null>(null);
+
+  async function saveSetup() {
+    backupMessage = null;
+    const path = await save({ title: "Save your Petal setup", defaultPath: "Petal setup.json", filters: [{ name: "Petal setup", extensions: ["json"] }] });
+    if (!path) return;
+    const value: Record<string, unknown> = { ...$state.snapshot(app.settings) };
+    for (const k of PER_PC) delete value[k];
+    try {
+      await invoke("export_setup", { path, value: { petalSetup: 1, settings: value } });
+      backupMessage = "Saved.";
+    } catch (e) {
+      backupMessage = String(e);
+    }
+  }
+  async function loadSetup() {
+    backupMessage = null;
+    const path = await open({ title: "Load a Petal setup", filters: [{ name: "Petal setup", extensions: ["json"] }] });
+    if (typeof path !== "string") return;
+    try {
+      const file = await invoke<{ petalSetup?: number; settings?: Record<string, unknown> }>("import_setup", { path });
+      if (!file || file.petalSetup !== 1 || typeof file.settings !== "object") throw "That file isn't a Petal setup";
+      const keep = Object.fromEntries(PER_PC.map((k) => [k, app.settings[k]]));
+      app.settings = cleanSettings({ ...file.settings, ...keep });
+      app.saveSettings();
+      failedKeys = await applyShortcuts();
+      invoke("set_auto_rest", { enabled: app.settings.autoRest });
+      invoke("set_close_to_tray", { enabled: app.settings.closeToTray });
+      backupMessage = "Loaded.";
+    } catch (e) {
+      backupMessage = String(e);
+    }
+  }
+
   // Shortcut keys: click "Change", then press the new keys.
   const CODE_NAMES: Record<string, string> = { " ": "Space" };
   function describe(keys: string) {
@@ -76,17 +174,36 @@
 
 <div class="page">
   <h1>Settings</h1>
+  <nav class="jump" aria-label="Settings sections">
+    {#each SECTIONS as sec}
+      <button class="pill" onclick={() => jump(sec.id)}>{sec.name}</button>
+    {/each}
+  </nav>
 
-  <section>
+  <section id="settings-look">
     <h2>Look</h2>
     <div class="row">
       <span>Theme</span>
-      <div class="choices">
+      <div class="choices wrap">
         {#each THEMES as t}
           <button class="pill" class:primary={app.settings.theme === t.id} aria-pressed={app.settings.theme === t.id} onclick={() => set("theme", t.id)}>{t.name}</button>
         {/each}
       </div>
     </div>
+    {#if app.settings.theme === "custom"}
+      <div class="row">
+        <span>Custom colours <small class="muted">pick your own; Petal mixes the rest</small></span>
+        <div class="choices">
+          {#each [["background", "Background"], ["panel", "Panels"], ["text", "Text"]] as [key, label]}
+            {@const k = key as keyof Settings["customColours"]}
+            <label class="colour">
+              <input type="color" aria-label="Custom theme {label} colour" value={app.settings.customColours[k]} oninput={(e) => { app.settings.customColours[k] = e.currentTarget.value; app.saveSettings(); }} />
+              <small>{label}</small>
+            </label>
+          {/each}
+        </div>
+      </div>
+    {/if}
     <div class="row">
       <span>Accent colour</span>
       <div class="choices">
@@ -99,8 +216,42 @@
       </div>
     </div>
     <div class="row">
+      <span>Font</span>
+      <select aria-label="Font" value={app.settings.font} onchange={(e) => set("font", e.currentTarget.value as Settings["font"])}>
+        {#each FONTS as f}<option value={f.id} style="font-family:{f.css}">{f.name}</option>{/each}
+      </select>
+    </div>
+    <div class="row">
+      <span>Size <small class="muted">makes everything in the window bigger or smaller</small></span>
+      <div class="choices">
+        {#each SIZES as z}
+          <button class="pill" class:primary={app.settings.scale === z} aria-pressed={app.settings.scale === z} onclick={() => set("scale", z)}>{Math.round(z * 100)}%</button>
+        {/each}
+      </div>
+    </div>
+    <div class="row">
+      <span>Corners</span>
+      <div class="choices">
+        {#each [["sharp", "Sharp"], ["normal", "Normal"], ["round", "Round"]] as [id, label]}
+          <button class="pill" class:primary={app.settings.roundness === id} aria-pressed={app.settings.roundness === id} onclick={() => set("roundness", id as Settings["roundness"])}>{label}</button>
+        {/each}
+      </div>
+    </div>
+    <div class="row">
+      <span>Card size <small class="muted">albums, artists and playlists</small></span>
+      <div class="choices">
+        {#each [["small", "Small"], ["medium", "Medium"], ["large", "Large"]] as [id, label]}
+          <button class="pill" class:primary={app.settings.cardSize === id} aria-pressed={app.settings.cardSize === id} onclick={() => set("cardSize", id as Settings["cardSize"])}>{label}</button>
+        {/each}
+      </div>
+    </div>
+    <div class="row">
       <span>Compact mode <small class="muted">smaller rows, more songs on screen</small></span>
       <input type="checkbox" class="toggle" aria-label="Compact mode" checked={app.settings.compact} onchange={(e) => set("compact", e.currentTarget.checked)} />
+    </div>
+    <div class="row">
+      <span>Effects <small class="muted">blur, shadows and animations; turn off for older PCs</small></span>
+      <input type="checkbox" class="toggle" aria-label="Effects" checked={app.settings.effects} onchange={(e) => set("effects", e.currentTarget.checked)} />
     </div>
     <div class="row">
       <span>Background picture</span>
@@ -110,9 +261,91 @@
       </div>
     </div>
     {#if pictureError}<p class="error">{pictureError}</p>{/if}
+    {#if app.settings.backgroundImage}
+      <div class="row">
+        <span>Picture blur {#if !app.settings.effects}<small class="muted">needs Effects on</small>{/if}</span>
+        <div class="choices">
+          <input type="range" aria-label="Background picture blur" min="0" max="40" step="1" value={app.settings.backgroundBlur} oninput={(e) => set("backgroundBlur", +e.currentTarget.value)} />
+          <span class="value">{app.settings.backgroundBlur}</span>
+        </div>
+      </div>
+      <div class="row">
+        <span>Picture dimness <small class="muted">higher makes text easier to read</small></span>
+        <div class="choices">
+          <input type="range" aria-label="Background picture dimness" min="0" max="0.9" step="0.05" value={app.settings.backgroundDim} oninput={(e) => set("backgroundDim", +e.currentTarget.value)} />
+          <span class="value">{Math.round(app.settings.backgroundDim * 100)}%</span>
+        </div>
+      </div>
+    {/if}
+    <button class="pill" onclick={resetLook}>Reset look and layout</button>
   </section>
 
-  <section>
+  <section id="settings-layout">
+    <h2>Layout</h2>
+    <div class="row top">
+      <span>Sidebar <small class="muted">order and which items show</small></span>
+      <div class="list">
+        {#each app.settings.sidebarItems as item, i (item.id)}
+          <div class="list-row" class:off={!item.visible}>
+            <label><input type="checkbox" class="toggle" checked={item.visible} onchange={() => toggleSidebarItem(i)} />{SIDEBAR_NAMES[item.id]}</label>
+            <button class="icon-btn" aria-label="Move {SIDEBAR_NAMES[item.id]} up" disabled={i === 0} onclick={() => moveSidebarItem(i, -1)}><Icon name="up" size={16} /></button>
+            <button class="icon-btn" aria-label="Move {SIDEBAR_NAMES[item.id]} down" disabled={i === app.settings.sidebarItems.length - 1} onclick={() => moveSidebarItem(i, 1)}><Icon name="down" size={16} /></button>
+          </div>
+        {/each}
+      </div>
+    </div>
+    <div class="row">
+      <span>Shrink the sidebar to icons</span>
+      <input type="checkbox" class="toggle" aria-label="Shrink the sidebar to icons" checked={app.settings.sidebarCollapsed} onchange={(e) => set("sidebarCollapsed", e.currentTarget.checked)} />
+    </div>
+    <div class="row top">
+      <span>Player bar buttons</span>
+      <div class="choices wrap">
+        {#each Object.keys(PLAYER_BUTTON_NAMES) as PlayerButtonId[] as id}
+          <button class="pill" class:primary={app.settings.playerButtons[id]} aria-pressed={app.settings.playerButtons[id]} onclick={() => togglePlayerButton(id)}>{PLAYER_BUTTON_NAMES[id]}</button>
+        {/each}
+      </div>
+    </div>
+    <div class="row">
+      <span>Song list columns</span>
+      <div class="choices wrap">
+        {#each Object.keys(SONG_COLUMN_NAMES) as SongColumnId[] as id}
+          <button class="pill" class:primary={app.settings.songColumns[id]} aria-pressed={app.settings.songColumns[id]} onclick={() => toggleColumn(id)}>{SONG_COLUMN_NAMES[id]}</button>
+        {/each}
+      </div>
+    </div>
+    <p class="muted note">To rearrange or hide Home sections, click Customize Home on the Home page.</p>
+  </section>
+
+  <section id="settings-playback">
+    <h2>Playback</h2>
+    <div class="row">
+      <span>Play songs with a double click <small class="muted">off: one click plays</small></span>
+      <input type="checkbox" class="toggle" aria-label="Play songs with a double click" checked={app.settings.doubleClickToPlay} onchange={(e) => set("doubleClickToPlay", e.currentTarget.checked)} />
+    </div>
+    <div class="row">
+      <span>Volume keys change the volume by</span>
+      <div class="choices">
+        {#each STEPS as step}
+          <button class="pill" class:primary={app.settings.volumeStep === step} aria-pressed={app.settings.volumeStep === step} onclick={() => set("volumeStep", step)}>{Math.round(step * 100)}%</button>
+        {/each}
+      </div>
+    </div>
+    <div class="row">
+      <span>Now Playing background</span>
+      <div class="choices">
+        {#each [["cover", "Blurred cover"], ["accent", "Accent colour"], ["plain", "Plain"]] as [id, label]}
+          <button class="pill" class:primary={app.settings.nowPlayingBackground === id} aria-pressed={app.settings.nowPlayingBackground === id} onclick={() => set("nowPlayingBackground", id as Settings["nowPlayingBackground"])}>{label}</button>
+        {/each}
+      </div>
+    </div>
+    <div class="row">
+      <span>Show "Next up" in Now Playing</span>
+      <input type="checkbox" class="toggle" aria-label="Show Next up in Now Playing" checked={app.settings.showNextUp} onchange={(e) => set("showNextUp", e.currentTarget.checked)} />
+    </div>
+  </section>
+
+  <section id="settings-spotify">
     <h2>Spotify</h2>
     {#if spotify.connected}
       <div class="row">
@@ -138,7 +371,7 @@
     {#if spotify.error}<p class="error">{spotify.error}</p>{/if}
   </section>
 
-  <section>
+  <section id="settings-folder">
     <h2>Music Folder</h2>
     <div class="row">
       <span class="ellipsis">{app.settings.musicFolder ?? "Not chosen"}</span>
@@ -150,7 +383,7 @@
     <p class="muted note">Plays MP3, FLAC, M4A, WAV, OGG and Opus files, including those in folders inside it.</p>
   </section>
 
-  <section>
+  <section id="settings-keys">
     <h2>Shortcut keys</h2>
     <p class="muted note">These work everywhere, even inside a game. Your keyboard's media keys also work.</p>
     {#each Object.keys(SHORTCUT_NAMES) as ShortcutAction[] as action}
@@ -166,8 +399,33 @@
     <button class="pill" onclick={resetShortcuts}>Reset to defaults</button>
   </section>
 
-  <section>
-    <h2>Gaming and startup</h2>
+  <section id="settings-startup">
+    <h2>Startup and gaming</h2>
+    <div class="row">
+      <span>Open Petal on</span>
+      <div class="choices">
+        {#each [["last", "Where I left off"], ["home", "Home"], ["spotify", "Spotify"], ["files", "My Files"]] as [id, label]}
+          <button class="pill" class:primary={app.settings.startPage === id} aria-pressed={app.settings.startPage === id} onclick={() => set("startPage", id as Settings["startPage"])}>{label}</button>
+        {/each}
+      </div>
+    </div>
+    <div class="row">
+      <span>Greeting on Home <small class="muted">"Good evening" at the top</small></span>
+      <input type="checkbox" class="toggle" aria-label="Greeting on Home" checked={app.settings.showGreeting} onchange={(e) => set("showGreeting", e.currentTarget.checked)} />
+    </div>
+    {#if app.settings.showGreeting}
+      <div class="row">
+        <span>Your name in the greeting <small class="muted">optional</small></span>
+        <input class="text" maxlength="40" placeholder="Your name" aria-label="Your name in the greeting" value={app.settings.greetingName} oninput={(e) => set("greetingName", e.currentTarget.value)} />
+      </div>
+    {/if}
+    <div class="row">
+      <span>The window's close button</span>
+      <div class="choices">
+        <button class="pill" class:primary={app.settings.closeToTray} aria-pressed={app.settings.closeToTray} onclick={() => setCloseToTray(true)}>Hides to the tray</button>
+        <button class="pill" class:primary={!app.settings.closeToTray} aria-pressed={!app.settings.closeToTray} onclick={() => setCloseToTray(false)}>Quits Petal</button>
+      </div>
+    </div>
     <div class="row">
       <span>Rest while a full-screen game is running <small class="muted">hides Petal to the tray; music keeps playing</small></span>
       <input type="checkbox" class="toggle" aria-label="Rest while a full-screen game is running" checked={app.settings.autoRest} onchange={(e) => { set("autoRest", e.currentTarget.checked); invoke("set_auto_rest", { enabled: e.currentTarget.checked }); }} />
@@ -176,6 +434,16 @@
       <span>Start Petal when Windows starts</span>
       <input type="checkbox" class="toggle" aria-label="Start Petal when Windows starts" checked={app.settings.startWithWindows} onchange={(e) => setStartWithWindows(e.currentTarget.checked)} />
     </div>
+  </section>
+
+  <section id="settings-backup">
+    <h2>Backup</h2>
+    <p class="muted note">Save your look, layout, shortcut keys and other choices to a file, to keep them safe or use them on another PC. Your Music Folder and Spotify sign-in aren't included.</p>
+    <div class="choices">
+      <button class="pill" onclick={saveSetup}>Save my setup…</button>
+      <button class="pill" onclick={loadSetup}>Load a setup…</button>
+    </div>
+    {#if backupMessage}<p class="note" class:error={backupMessage !== "Saved." && backupMessage !== "Loaded."}>{backupMessage}</p>{/if}
   </section>
 </div>
 
@@ -196,7 +464,7 @@
   }
   section {
     padding: 18px 20px;
-    border-radius: 14px;
+    border-radius: calc(14px * var(--r, 1));
     background: var(--panel);
     display: flex;
     flex-direction: column;
@@ -225,7 +493,7 @@
   .swatch {
     width: 28px;
     height: 28px;
-    border-radius: 14px;
+    border-radius: 50%;
     border: 2px solid transparent;
   }
   .swatch.picked {
@@ -247,7 +515,7 @@
   }
   kbd {
     padding: 6px 10px;
-    border-radius: 6px;
+    border-radius: calc(6px * var(--r, 1));
     border: 1px solid var(--line);
     background: var(--bg);
     font-family: inherit;
@@ -264,5 +532,96 @@
   }
   .pill:disabled {
     opacity: 0.5;
+  }
+  .jump {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 0;
+    margin: -8px 0 -6px;
+    background: var(--bg);
+  }
+  .jump .pill {
+    height: 30px;
+    padding: 0 12px;
+    font-size: 12px;
+  }
+  section {
+    scroll-margin-top: 64px;
+  }
+  .choices.wrap {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    flex-shrink: 1;
+  }
+  .row.top {
+    align-items: flex-start;
+  }
+  .colour {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font-size: 11px;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .colour input {
+    width: 40px;
+    height: 30px;
+    border: 1px solid var(--line);
+    border-radius: calc(6px * var(--r, 1));
+    padding: 2px;
+    background: var(--bg);
+    cursor: pointer;
+  }
+  select,
+  .text {
+    height: 36px;
+    min-width: 180px;
+    padding: 0 10px;
+    border-radius: calc(8px * var(--r, 1));
+    border: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .text {
+    outline: none;
+  }
+  .value {
+    width: 40px;
+    text-align: right;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 260px;
+  }
+  .list-row {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .list-row label {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+  }
+  .list-row.off label {
+    color: var(--muted);
+  }
+  .list-row .icon-btn {
+    width: 30px;
+    height: 30px;
+  }
+  .list-row .icon-btn:disabled {
+    opacity: 0.3;
   }
 </style>

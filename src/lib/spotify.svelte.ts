@@ -585,7 +585,7 @@ class Spotify {
       const moved = this.playback.is_playing ? (Date.now() - this.readAt) / 1000 : 0;
       const dur = (this.playback.item?.duration_ms ?? 0) / 1000;
       this.position = Math.min(dur || Infinity, base + moved);
-    }, 500);
+    }, 1000);
     this.pollSoon(0);
   }
 
@@ -621,7 +621,7 @@ class Spotify {
         if (pb?.is_playing && !wasPlaying && pb.device?.type === "Computer") this.onStartedPlaying();
         if (changed && pb?.item) {
           this.checkLiked([pb.item.uri]);
-          if (app.nowPlayingOpen) this.loadQueue();
+          if (app.nowPlayingOpen && app.settings.showNextUp) this.loadQueue();
         }
       }
     } catch {

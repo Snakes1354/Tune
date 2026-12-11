@@ -56,7 +56,7 @@
     z-index: 50;
     width: 250px;
     padding: 6px;
-    border-radius: 10px;
+    border-radius: calc(10px * var(--r, 1));
     background: var(--panel-2);
     border: 1px solid var(--line);
     box-shadow: 0 12px 32px var(--shadow);
@@ -68,7 +68,7 @@
     background: none;
     text-align: left;
     padding: 8px 10px;
-    border-radius: 6px;
+    border-radius: calc(6px * var(--r, 1));
     display: flex;
     flex-direction: column;
     min-width: 0;

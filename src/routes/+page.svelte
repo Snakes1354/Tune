@@ -4,6 +4,8 @@
   import { app } from "$lib/state.svelte";
   import { player } from "$lib/player.svelte";
   import { applyShortcuts, listenToSystem } from "$lib/system";
+  import { applyLook } from "$lib/look";
+  import { getCurrentWebview } from "@tauri-apps/api/webview";
   import TitleBar from "$lib/components/TitleBar.svelte";
   import Sidebar from "$lib/components/Sidebar.svelte";
   import PlayerBar from "$lib/components/PlayerBar.svelte";
@@ -27,10 +29,11 @@
     window.addEventListener("beforeunload", () => player.saveSession());
   });
 
-  // Theme and accent colour go on the page so every part can use them.
+  // The look goes on the page as colour and size names every part uses.
+  $effect(() => applyLook(app.settings));
   $effect(() => {
-    document.documentElement.dataset.theme = app.settings.theme;
-    document.documentElement.style.setProperty("--accent", app.settings.accent);
+    const zoom = app.settings.scale;
+    getCurrentWebview().setZoom(zoom).catch(() => {});
   });
   $effect(() => {
     document.documentElement.classList.toggle("resting", app.resting);
@@ -56,7 +59,14 @@
     <TitleBar />
     <div class="middle">
       <Sidebar />
-      <main style="--bg-image:{background}" class:has-bg={!!app.settings.backgroundImage}>
+      <main>
+        {#if app.settings.backgroundImage}
+          <div
+            class="bg-pic"
+            aria-hidden="true"
+            style="--bg-image:{background};--bg-blur:{app.settings.effects ? app.settings.backgroundBlur : 0}px;--bg-dim:{app.settings.backgroundDim}">
+          </div>
+        {/if}
         <div class="scroll" class:fixed={fixedViews.includes(app.view.kind) || (app.view.kind === "spotify" && app.view.tab === "liked")}>
           {#if !app.ready}
             <p class="muted loading">Loading…</p>
@@ -104,14 +114,35 @@
     min-width: 0;
     background: var(--bg);
   }
-  main.has-bg {
-    background: linear-gradient(var(--bg-overlay, rgba(0, 0, 0, 0.55)), var(--bg-overlay, rgba(0, 0, 0, 0.55))),
-      var(--bg-image) center / cover no-repeat, var(--bg);
+  /* The background picture, blurred and dimmed as set in Settings. */
+  .bg-pic {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
   }
-  :global([data-theme="light"]) main.has-bg {
-    --bg-overlay: rgba(255, 255, 255, 0.75);
+  .bg-pic::before {
+    content: "";
+    position: absolute;
+    inset: calc(var(--bg-blur) * -2);
+    background: var(--bg-image) center / cover no-repeat;
+    filter: blur(var(--bg-blur));
+  }
+  .bg-pic::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: #000;
+    opacity: var(--bg-dim);
+  }
+  :global([data-theme="light"]) .bg-pic::after {
+    background: #fff;
+  }
+  main {
+    overflow: hidden;
   }
   .scroll {
+    position: relative;
     height: 100%;
     overflow-y: auto;
   }

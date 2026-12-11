@@ -4,6 +4,10 @@
 import { invoke, convertFileSrc } from "@tauri-apps/api/core";
 import { audioDir } from "@tauri-apps/api/path";
 import {
+  CARD_SIZES,
+  FONTS,
+  ROUNDNESS,
+  THEMES,
   DEFAULT_DATA,
   DEFAULT_SESSION,
   DEFAULT_SETTINGS,
@@ -21,12 +25,75 @@ function withDefaults<T extends object>(defaults: T, loaded: unknown): T {
   return merged;
 }
 
+/** Compares names the way people expect ("Track 2" before "Track 10"). */
+const byName = new Intl.Collator(undefined, { sensitivity: "base", numeric: true }).compare;
+
 function debounce(fn: () => void, ms: number) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   return () => {
     clearTimeout(timer);
     timer = setTimeout(fn, ms);
   };
+}
+
+/**
+ * Settings from disk or a setup file, with anything missing or out of
+ * range replaced by the default, so an old or hand-edited file can't break Petal.
+ */
+export function cleanSettings(loaded: unknown): Settings {
+  const d = DEFAULT_SETTINGS;
+  const s = withDefaults(d, loaded);
+  const obj = (v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
+  s.shortcuts = { ...d.shortcuts, ...obj(s.shortcuts) };
+  s.customColours = { ...d.customColours, ...obj(s.customColours) };
+  s.playerButtons = { ...d.playerButtons, ...obj(s.playerButtons) };
+  s.songColumns = { ...d.songColumns, ...obj(s.songColumns) };
+  s.homeSections = withAll(d.homeSections, s.homeSections);
+  s.sidebarItems = withAll(d.sidebarItems, s.sidebarItems);
+  const num = (v: unknown, lo: number, hi: number, fallback: number) =>
+    typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback;
+  s.scale = num(s.scale, 0.8, 1.25, d.scale);
+  s.volumeStep = num(s.volumeStep, 0.01, 0.25, d.volumeStep);
+  s.backgroundBlur = num(s.backgroundBlur, 0, 40, d.backgroundBlur);
+  s.backgroundDim = num(s.backgroundDim, 0, 0.9, d.backgroundDim);
+  const oneOf = <T,>(v: T, allowed: readonly T[], fallback: T) => (allowed.includes(v) ? v : fallback);
+  s.theme = oneOf(s.theme, THEMES.map((t) => t.id), d.theme);
+  s.font = oneOf(s.font, FONTS.map((f) => f.id), d.font);
+  s.roundness = oneOf(s.roundness, Object.keys(ROUNDNESS) as Settings["roundness"][], d.roundness);
+  s.cardSize = oneOf(s.cardSize, Object.keys(CARD_SIZES) as Settings["cardSize"][], d.cardSize);
+  s.nowPlayingBackground = oneOf(s.nowPlayingBackground, ["cover", "accent", "plain"] as const, d.nowPlayingBackground);
+  s.startPage = oneOf(s.startPage, ["last", "home", "spotify", "files"] as const, d.startPage);
+  const colour = (v: unknown, fallback: string) => (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : fallback);
+  s.accent = colour(s.accent, d.accent);
+  for (const k of Object.keys(d.customColours) as (keyof Settings["customColours"])[]) {
+    s.customColours[k] = colour(s.customColours[k], d.customColours[k]);
+  }
+  if (typeof s.greetingName !== "string") s.greetingName = "";
+  s.greetingName = s.greetingName.slice(0, 40);
+  return s;
+}
+
+/**
+ * A saved list of items (Home sections, sidebar items) in the user's order,
+ * keeping only known items and adding any that are newer than the save.
+ */
+function withAll<T extends { id: string; visible: boolean }>(defaults: T[], saved: unknown): T[] {
+  const list = Array.isArray(saved) ? saved : [];
+  const out: T[] = [];
+  for (const item of list) {
+    const known = defaults.find((x) => x.id === item?.id);
+    if (known && !out.some((x) => x.id === known.id)) out.push({ ...known, visible: item.visible !== false });
+  }
+  for (const x of defaults) if (!out.some((o) => o.id === x.id)) out.push({ ...x });
+  return out;
+}
+
+/** The page Petal opens on, as chosen in Settings. */
+function startView(start: Settings["startPage"], last: View): View {
+  if (start === "home") return { kind: "home" };
+  if (start === "spotify") return { kind: "spotify" };
+  if (start === "files") return { kind: "files", list: "songs" };
+  return last;
 }
 
 export interface Album {
@@ -52,6 +119,13 @@ class AppState {
 
   byPath = $derived(new Map(this.files.map((f) => [f.path, f])));
 
+  /** Every Local File by artist, album and track; sorted once per scan. */
+  sortedFiles = $derived(
+    [...this.files].sort(
+      (a, b) => byName(a.artist, b.artist) || byName(a.album, b.album) || (a.trackNumber ?? 0) - (b.trackNumber ?? 0),
+    ),
+  );
+
   albums = $derived.by(() => {
     const map = new Map<string, Album>();
     for (const f of this.files) {
@@ -63,7 +137,7 @@ class AppState {
       }
       a.paths.push(f.path);
     }
-    return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
+    return [...map.values()].sort((a, b) => byName(a.name, b.name));
   });
 
   artists = $derived.by(() => {
@@ -73,7 +147,7 @@ class AppState {
       if (a) a.count++;
       else map.set(f.artist, { name: f.artist, coverPath: f.path, count: 1 });
     }
-    return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
+    return [...map.values()].sort((a, b) => byName(a.name, b.name));
   });
 
   likedSet = $derived(new Set(this.data.likedFiles));
@@ -91,15 +165,10 @@ class AppState {
       invoke("load_json", { name: "data" }),
       invoke("load_json", { name: "session" }),
     ]);
-    this.settings = withDefaults(DEFAULT_SETTINGS, s);
-    this.settings.shortcuts = { ...DEFAULT_SETTINGS.shortcuts, ...this.settings.shortcuts };
-    // Add Home sections that are newer than the saved settings.
-    for (const s of DEFAULT_SETTINGS.homeSections) {
-      if (!this.settings.homeSections.some((h) => h.id === s.id)) this.settings.homeSections.push({ ...s });
-    }
+    this.settings = cleanSettings(s);
     this.data = withDefaults(DEFAULT_DATA, d);
     const session = withDefaults(DEFAULT_SESSION, sess);
-    this.view = session.view;
+    this.view = startView(this.settings.startPage, session.view);
 
     if (!this.settings.musicFolder) {
       try {
@@ -115,6 +184,7 @@ class AppState {
       });
     }
     invoke("set_auto_rest", { enabled: this.settings.autoRest });
+    invoke("set_close_to_tray", { enabled: this.settings.closeToTray });
     this.ready = true;
     await this.scan();
     return session;
@@ -211,9 +281,15 @@ class AppState {
 
 export const app = new AppState();
 
-/** URL for a Local File's Cover Art, served by Rust's cover:// protocol. */
-export function coverUrl(path: string): string {
-  return convertFileSrc(path, "cover");
+/**
+ * URL for a Local File's Cover Art, served by Rust's cover:// protocol,
+ * shrunk to fit `size` screen pixels. A few fixed sizes are used so the
+ * small copies Rust keeps on disk are shared between screens.
+ */
+export function coverUrl(path: string, size = 320): string {
+  const px = size * (typeof window === "undefined" ? 1 : window.devicePixelRatio || 1);
+  const step = px <= 96 ? 96 : px <= 192 ? 192 : px <= 320 ? 320 : 640;
+  return `${convertFileSrc(path, "cover")}?s=${step}`;
 }
 
 /** URL the webview plays a Local File from. */

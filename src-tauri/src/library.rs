@@ -6,7 +6,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
+use lofty::config::ParseOptions;
 use lofty::file::{AudioFile, TaggedFileExt};
+use lofty::probe::Probe;
 use lofty::tag::Accessor;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
@@ -74,7 +76,9 @@ fn read_file(path: &Path) -> LocalFile {
         modified: modified_secs(path),
     };
 
-    if let Ok(tagged) = lofty::read_from_path(path) {
+    // Pictures aren't needed for the list, so skip them: faster, less memory.
+    let tagged = Probe::open(path).and_then(|p| p.options(ParseOptions::new().read_cover_art(false)).read());
+    if let Ok(tagged) = tagged {
         file.duration_secs = tagged.properties().duration().as_secs_f64();
         if let Some(tag) = tagged.primary_tag().or_else(|| tagged.first_tag()) {
             if let Some(t) = tag.title().filter(|s| !s.trim().is_empty()) {
@@ -121,19 +125,42 @@ pub async fn scan_music_folder(app: AppHandle, folder: String) -> Result<Vec<Loc
             .map(|v| v.into_iter().map(|f| (f.path.clone(), f)).collect())
             .unwrap_or_default();
 
-        let mut files = Vec::new();
+        // Unchanged files come from the cache; the rest are read a few at
+        // a time in parallel. Few threads, so a game running alongside
+        // doesn't notice.
+        let mut files: Vec<Option<LocalFile>> = Vec::new();
+        let mut to_read: Vec<(usize, PathBuf)> = Vec::new();
         for entry in WalkDir::new(&root).follow_links(true).into_iter().flatten() {
             let path = entry.path();
             if !entry.file_type().is_file() || !is_audio(path) {
                 continue;
             }
             let key = path.to_string_lossy().into_owned();
-            let modified = modified_secs(path);
             match cached.get(&key) {
-                Some(hit) if hit.modified == modified => files.push(hit.clone()),
-                _ => files.push(read_file(path)),
+                Some(hit) if hit.modified == modified_secs(path) => files.push(Some(hit.clone())),
+                _ => {
+                    to_read.push((files.len(), path.to_path_buf()));
+                    files.push(None);
+                }
             }
         }
+        if !to_read.is_empty() {
+            let threads = std::thread::available_parallelism()
+                .map(|n| (n.get() / 2).clamp(1, 4))
+                .unwrap_or(2);
+            let chunk = to_read.len().div_ceil(threads);
+            let read: Vec<(usize, LocalFile)> = std::thread::scope(|s| {
+                let jobs: Vec<_> = to_read
+                    .chunks(chunk)
+                    .map(|part| s.spawn(move || part.iter().map(|(i, p)| (*i, read_file(p))).collect::<Vec<_>>()))
+                    .collect();
+                jobs.into_iter().flat_map(|j| j.join().unwrap_or_default()).collect()
+            });
+            for (i, f) in read {
+                files[i] = Some(f);
+            }
+        }
+        let files: Vec<LocalFile> = files.into_iter().flatten().collect();
 
         if let Some(p) = cache_file {
             if let Ok(text) = serde_json::to_string(&files) {
@@ -199,11 +226,156 @@ pub fn cover_art(audio: &Path) -> Option<(Vec<u8>, &'static str)> {
     if !is_audio(audio) || !audio.is_file() {
         return None;
     }
-    let embedded = lofty::read_from_path(audio).ok().and_then(|tagged| {
+    let embedded = Probe::open(audio)
+        .and_then(|p| p.options(ParseOptions::new().read_properties(false)).read())
+        .ok()
+        .and_then(|tagged| {
         let tag = tagged.primary_tag().or_else(|| tagged.first_tag())?;
         tag.pictures().first().map(|p| p.data().to_vec())
     });
     let bytes = embedded.or_else(|| folder_cover(audio))?;
     let mime = mime_for(&bytes);
     Some((bytes, mime))
+}
+
+static NO_COVER: std::sync::LazyLock<std::sync::Mutex<std::collections::HashSet<String>>> =
+    std::sync::LazyLock::new(Default::default);
+
+/// Cover Art shrunk to `size` pixels, kept in the cache folder so each
+/// picture is only shrunk once. Small pictures load fast and use little
+/// memory; a song row shows a 40-pixel tile, not a 1500-pixel original.
+pub fn cover_thumbnail(cache_dir: &Path, audio: &Path, size: u32) -> Option<(Vec<u8>, &'static str)> {
+    use sha2::{Digest, Sha256};
+    if !is_audio(audio) || !audio.is_file() {
+        return None;
+    }
+    let mut hash = Sha256::new();
+    hash.update(audio.to_string_lossy().as_bytes());
+    hash.update(modified_secs(audio).to_le_bytes());
+    hash.update(size.to_le_bytes());
+    let name: String = hash.finalize()[..16].iter().map(|b| format!("{b:02x}")).collect();
+    let dir = cache_dir.join("covers");
+    let cached = dir.join(format!("{name}.jpg"));
+    if let Ok(bytes) = fs::read(&cached) {
+        return Some((bytes, "image/jpeg"));
+    }
+    if NO_COVER.lock().map(|set| set.contains(&name)).unwrap_or(false) {
+        return None;
+    }
+    let _ = fs::create_dir_all(&dir);
+    let Some((original, mime)) = cover_art(audio) else {
+        // Remember there's no picture until Petal closes, so the file
+        // isn't read again on every scroll (a Folder Cover added later
+        // still shows up next time).
+        if let Ok(mut set) = NO_COVER.lock() {
+            set.insert(name);
+        }
+        return None;
+    };
+    match shrink(&original, size) {
+        Some(small) => {
+            let _ = fs::write(&cached, &small);
+            Some((small, "image/jpeg"))
+        }
+        // A picture we can't shrink is still shown, just at full size.
+        None => Some((original, mime)),
+    }
+}
+
+fn shrink(bytes: &[u8], size: u32) -> Option<Vec<u8>> {
+    let img = image::load_from_memory(bytes).ok()?;
+    let img = if img.width() > size || img.height() > size { img.thumbnail(size, size) } else { img };
+    let mut out = std::io::Cursor::new(Vec::new());
+    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 85)
+        .encode_image(&img.to_rgb8())
+        .ok()?;
+    Some(out.into_inner())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use lofty::config::WriteOptions;
+    use lofty::picture::{MimeType, Picture, PictureType};
+    use lofty::tag::{Tag, TagExt, TagType};
+
+    /// A one-second silent WAV file with no details.
+    fn silent_wav(path: &Path) {
+        let rate: u32 = 8000;
+        let samples = vec![0u8; rate as usize * 2];
+        let mut wav = Vec::new();
+        wav.extend(b"RIFF");
+        wav.extend((36 + samples.len() as u32).to_le_bytes());
+        wav.extend(b"WAVEfmt ");
+        wav.extend(16u32.to_le_bytes());
+        wav.extend(1u16.to_le_bytes()); // plain PCM
+        wav.extend(1u16.to_le_bytes()); // mono
+        wav.extend(rate.to_le_bytes());
+        wav.extend((rate * 2).to_le_bytes());
+        wav.extend(2u16.to_le_bytes());
+        wav.extend(16u16.to_le_bytes());
+        wav.extend(b"data");
+        wav.extend((samples.len() as u32).to_le_bytes());
+        wav.extend(samples);
+        fs::write(path, wav).unwrap();
+    }
+
+    /// A one-second WAV file with a title and a big cover picture inside.
+    fn song_with_cover(dir: &Path) -> PathBuf {
+        let path = dir.join("song.wav");
+        silent_wav(&path);
+
+        let big = image::RgbImage::from_fn(1600, 1600, |x, y| image::Rgb([(x % 256) as u8, (y % 256) as u8, 128]));
+        let mut jpeg = std::io::Cursor::new(Vec::new());
+        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut jpeg, 95).encode_image(&big).unwrap();
+
+        let mut tag = Tag::new(TagType::Id3v2);
+        tag.set_title("Test Song".into());
+        tag.set_artist("Test Artist".into());
+        tag.push_picture(
+            Picture::unchecked(jpeg.into_inner())
+                .pic_type(PictureType::CoverFront)
+                .mime_type(MimeType::Jpeg)
+                .build(),
+        );
+        tag.save_to_path(&path, WriteOptions::default()).unwrap();
+        path
+    }
+
+    #[test]
+    fn reads_details_and_makes_small_covers() {
+        let dir = std::env::temp_dir().join(format!("petal-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let song = song_with_cover(&dir);
+
+        // Song details still read with pictures skipped.
+        let file = read_file(&song);
+        assert_eq!(file.title, "Test Song");
+        assert_eq!(file.artist, "Test Artist");
+        assert!((file.duration_secs - 1.0).abs() < 0.1, "length {}", file.duration_secs);
+
+        // The original picture is big; the small copy is 96 pixels and much lighter.
+        let (original, _) = cover_art(&song).expect("cover inside the file");
+        let cache = dir.join("cache");
+        let (small, mime) = cover_thumbnail(&cache, &song, 96).expect("small cover");
+        assert_eq!(mime, "image/jpeg");
+        let img = image::load_from_memory(&small).unwrap();
+        assert_eq!((img.width(), img.height()), (96, 96));
+        assert!(small.len() * 20 < original.len(), "small {} vs original {}", small.len(), original.len());
+        println!("original cover {} KB, small copy {} KB", original.len() / 1024, small.len() / 1024);
+
+        // The second time it comes from the cache folder.
+        assert_eq!(fs::read_dir(cache.join("covers")).unwrap().count(), 1);
+        let (again, _) = cover_thumbnail(&cache, &song, 96).unwrap();
+        assert_eq!(again, small);
+
+        // A file with no picture gets the Placeholder Tile (None).
+        let plain = dir.join("plain.wav");
+        silent_wav(&plain);
+        assert_eq!(read_file(&plain).title, "plain");
+        assert!(cover_thumbnail(&cache, &plain, 96).is_none());
+
+        let _ = fs::remove_dir_all(&dir);
+    }
 }

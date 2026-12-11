@@ -4,6 +4,7 @@
 use std::fs;
 use std::path::PathBuf;
 
+use serde_json::Value;
 use tauri::{AppHandle, Manager};
 
 /// Only these names may be read or written, so the frontend can never
@@ -39,4 +40,37 @@ pub fn save_json(app: AppHandle, name: String, value: serde_json::Value) -> Resu
     let text = serde_json::to_string_pretty(&value).map_err(|e| e.to_string())?;
     fs::write(&tmp, text).map_err(|e| e.to_string())?;
     fs::rename(&tmp, &path).map_err(|e| e.to_string())
+}
+
+/// Only .json files the user picked in a Save or Open dialog.
+fn setup_file(path: &str) -> Result<PathBuf, String> {
+    let p = PathBuf::from(path);
+    let is_json = p
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| e.eq_ignore_ascii_case("json"));
+    if !is_json {
+        return Err("Pick a .json file".into());
+    }
+    Ok(p)
+}
+
+/// Saves the user's setup (their Settings) to a file they chose.
+#[tauri::command]
+pub fn export_setup(path: String, value: Value) -> Result<(), String> {
+    let p = setup_file(&path)?;
+    let text = serde_json::to_string_pretty(&value).map_err(|e| e.to_string())?;
+    fs::write(p, text).map_err(|e| e.to_string())
+}
+
+/// Reads a setup file the user chose.
+#[tauri::command]
+pub fn import_setup(path: String) -> Result<Value, String> {
+    let p = setup_file(&path)?;
+    let len = fs::metadata(&p).map_err(|e| e.to_string())?.len();
+    if len > 1_000_000 {
+        return Err("That file is too big to be a Petal setup".into());
+    }
+    let text = fs::read_to_string(p).map_err(|e| e.to_string())?;
+    serde_json::from_str(&text).map_err(|_| "That file isn't a Petal setup".to_string())
 }

@@ -8,17 +8,21 @@
 
   let { list }: { list: "songs" | "artists" | "albums" | "liked" } = $props();
   let query = $state("");
-
-  const q = $derived(query.trim().toLowerCase());
+  // Search after a short pause in typing, not on every key.
+  let q = $state("");
+  let typing: ReturnType<typeof setTimeout> | undefined;
+  $effect(() => {
+    const next = query.trim().toLowerCase();
+    clearTimeout(typing);
+    typing = setTimeout(() => (q = next), app.files.length > 2000 ? 200 : 60);
+    return () => clearTimeout(typing);
+  });
   const match = (...parts: string[]) => !q || parts.some((p) => p.toLowerCase().includes(q));
 
   const songs = $derived.by(() => {
-    const base = list === "liked" ? app.filesFor(app.data.likedFiles) : app.files;
-    const sorted =
-      list === "liked"
-        ? base
-        : [...base].sort((a, b) => a.artist.localeCompare(b.artist) || a.album.localeCompare(b.album) || (a.trackNumber ?? 0) - (b.trackNumber ?? 0));
-    return sorted.filter((f) => match(f.title, f.artist, f.album));
+    // The library is sorted once (in app.sortedFiles); searching only filters.
+    const base = list === "liked" ? app.filesFor(app.data.likedFiles) : app.sortedFiles;
+    return q ? base.filter((f) => match(f.title, f.artist, f.album)) : base;
   });
 
   const tabs = [
@@ -106,7 +110,7 @@
   .tabs button {
     height: 34px;
     padding: 0 14px;
-    border-radius: 17px;
+    border-radius: calc(17px * var(--r, 1));
     border: 0;
     background: var(--panel-2);
     font-weight: 600;
@@ -123,7 +127,7 @@
     width: 300px;
     height: 40px;
     padding: 0 14px;
-    border-radius: 20px;
+    border-radius: calc(20px * var(--r, 1));
     background: var(--panel);
     color: var(--muted);
   }

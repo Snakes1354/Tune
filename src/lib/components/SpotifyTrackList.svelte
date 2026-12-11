@@ -27,6 +27,13 @@
 
   const rowH = $derived(app.settings.compact ? 40 : 56);
   const coverSize = $derived(app.settings.compact ? 28 : 40);
+
+  // Columns chosen in Settings → Layout.
+  const cols = $derived(app.settings.songColumns);
+  const withAlbum = $derived(showAlbum && cols.album);
+  const mainCols = $derived([cols.number && "40px", "minmax(0, 3fr)", withAlbum && "minmax(0, 2fr)"].filter(Boolean).join(" "));
+  const sideCols = $derived(["36px", cols.time && "52px", "36px"].filter(Boolean).join(" "));
+  const dbl = $derived(app.settings.doubleClickToPlay);
   let scrollTop = $state(0);
   let height = $state(600);
   const start = $derived(Math.max(0, Math.floor(scrollTop / rowH) - 6));
@@ -81,30 +88,36 @@
 {#if tracks.length === 0}
   <p class="empty muted">{empty}</p>
 {:else}
-  <div class="head" class:no-album={!showAlbum}>
-    <span>#</span><span>Title</span>{#if showAlbum}<span>Album</span>{/if}<span></span><span class="r">Time</span><span></span>
+  <div class="head" style="grid-template-columns:{mainCols} {sideCols}">
+    {#if cols.number}<span>#</span>{/if}<span>Title</span>{#if withAlbum}<span>Album</span>{/if}<span></span>{#if cols.time}<span class="r">Time</span>{/if}<span></span>
   </div>
   <div class="scroller" bind:clientHeight={height} onscroll={(e) => (scrollTop = e.currentTarget.scrollTop)}>
     <div style="height:{tracks.length * rowH}px;position:relative">
       {#each visible as { t, i } (t.uri + i)}
         {@const isCur = t.uri === currentUri}
         {@const liked = !!spotify.likedState[t.uri]}
-        <div class="row" class:no-album={!showAlbum} class:cur={isCur} style="top:{i * rowH}px;height:{rowH}px">
-          <button class="main" onclick={() => onPlay(i)} aria-label="Play {t.name} by {artistNames(t)}">
-            <span class="num">{#if isCur && spotify.isPlaying}<Icon name="play" size={12} />{:else}{i + 1}{/if}</span>
+        <div class="row" class:cur={isCur} style="top:{i * rowH}px;height:{rowH}px;grid-template-columns:minmax(0, 1fr) {sideCols}">
+          <button
+            class="main"
+            style="grid-template-columns:{mainCols}"
+            onclick={() => !dbl && onPlay(i)}
+            ondblclick={() => dbl && onPlay(i)}
+            onkeydown={(e) => dbl && e.key === "Enter" && onPlay(i)}
+            aria-label="Play {t.name} by {artistNames(t)}">
+            {#if cols.number}<span class="num">{#if isCur && spotify.isPlaying}<Icon name="play" size={12} />{:else}{i + 1}{/if}</span>{/if}
             <span class="title-cell">
-              <Cover url={pickImage(t.album?.images, 64)} size={coverSize} radius={5} />
+              {#if cols.cover}<Cover url={pickImage(t.album?.images, 64)} size={coverSize} radius={5} />{/if}
               <span class="tt">
                 <span class="title ellipsis">{t.name}</span>
                 {#if !app.settings.compact}<span class="artist ellipsis">{artistNames(t)}</span>{/if}
               </span>
             </span>
-            {#if showAlbum}<span class="album ellipsis">{t.album?.name ?? ""}</span>{/if}
+            {#if withAlbum}<span class="album ellipsis">{t.album?.name ?? ""}</span>{/if}
           </button>
           <button class="icon-btn like" class:on={liked} class:show={liked} aria-label={liked ? "Remove from Liked Songs" : "Add to Liked Songs"} onclick={() => spotify.toggleLike(t)}>
             <Icon name={liked ? "heartFilled" : "heart"} size={16} />
           </button>
-          <span class="time muted">{formatTime(t.duration_ms / 1000)}</span>
+          {#if cols.time}<span class="time muted">{formatTime(t.duration_ms / 1000)}</span>{/if}
           <button class="icon-btn more" aria-label="More options for {t.name}" onclick={(e) => openMenu(e, t)}>
             <Icon name="more" size={16} />
           </button>
@@ -156,9 +169,6 @@
     color: var(--muted);
     border-bottom: 1px solid var(--line);
   }
-  .head.no-album {
-    grid-template-columns: 40px minmax(0, 1fr) 36px 52px 36px;
-  }
   .r {
     text-align: right;
   }
@@ -172,7 +182,7 @@
     left: 0;
     right: 0;
     padding-right: 6px;
-    border-radius: 8px;
+    border-radius: calc(8px * var(--r, 1));
   }
   .row:hover {
     background: var(--hover);
@@ -191,9 +201,6 @@
     text-align: left;
     padding: 0 0 0 12px;
     min-width: 0;
-  }
-  .no-album .main {
-    grid-template-columns: 40px minmax(0, 1fr);
   }
   .num {
     color: var(--muted);
@@ -247,7 +254,7 @@
     max-height: 320px;
     overflow-y: auto;
     padding: 6px;
-    border-radius: 10px;
+    border-radius: calc(10px * var(--r, 1));
     background: var(--panel-2);
     border: 1px solid var(--line);
     box-shadow: 0 12px 32px var(--shadow);
@@ -259,7 +266,7 @@
     background: none;
     text-align: left;
     padding: 8px 10px;
-    border-radius: 6px;
+    border-radius: calc(6px * var(--r, 1));
   }
   .menu button:hover {
     background: var(--hover);
@@ -281,7 +288,7 @@
     transform: translateX(-50%);
     z-index: 60;
     padding: 10px 16px;
-    border-radius: 10px;
+    border-radius: calc(10px * var(--r, 1));
     background: var(--text);
     color: var(--bg);
     font-weight: 600;

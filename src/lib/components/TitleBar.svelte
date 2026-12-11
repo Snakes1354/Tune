@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon from "./Icon.svelte";
-  import { enterMini, hideToTray, minimize, toggleMaximize } from "$lib/system";
+  import { app } from "$lib/state.svelte";
+  import { closeButton, enterMini, minimize, toggleMaximize } from "$lib/system";
 </script>
 
 <header data-tauri-drag-region>
@@ -11,7 +12,11 @@
     <button aria-label="Shrink to Mini-Player" title="Mini-Player" onclick={enterMini}><Icon name="mini" size={14} /></button>
     <button aria-label="Minimize" title="Minimize" onclick={minimize}><Icon name="minimize" size={14} /></button>
     <button aria-label="Maximize" title="Maximize" onclick={toggleMaximize}><Icon name="maximize" size={13} /></button>
-    <button class="close" aria-label="Close to tray" title="Close to tray (music keeps playing)" onclick={hideToTray}><Icon name="close" size={14} /></button>
+    <button
+      class="close"
+      aria-label={app.settings.closeToTray ? "Close to tray" : "Quit Petal"}
+      title={app.settings.closeToTray ? "Close to tray (music keeps playing)" : "Quit Petal"}
+      onclick={closeButton}><Icon name="close" size={14} /></button>
   </div>
 </header>
 
@@ -37,7 +42,7 @@
   .dot {
     width: 14px;
     height: 14px;
-    border-radius: 4px;
+    border-radius: calc(4px * var(--r, 1));
     background: var(--accent);
   }
   .buttons {

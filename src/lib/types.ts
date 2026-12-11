@@ -12,7 +12,15 @@ export interface LocalFile {
   modified: number;
 }
 
-export type ThemeId = "midnight" | "light" | "oled" | "neon";
+export type ThemeId = "midnight" | "light" | "oled" | "neon" | "custom";
+export type FontId = "segoe" | "bahnschrift" | "verdana" | "trebuchet" | "georgia" | "consolas";
+export type Roundness = "sharp" | "normal" | "round";
+export type CardSize = "small" | "medium" | "large";
+export type NowPlayingBackground = "cover" | "accent" | "plain";
+export type StartPage = "last" | "home" | "spotify" | "files";
+export type SidebarItemId = "home" | "spotify" | "files" | "filePlaylists";
+export type PlayerButtonId = "shuffle" | "repeat" | "like" | "source" | "devices" | "nowPlaying" | "volume";
+export type SongColumnId = "number" | "cover" | "album" | "time";
 export type HomeSectionId = "recent" | "albums" | "artists" | "liked" | "spRecent" | "spTopArtists" | "spPlaylists";
 export type ShortcutAction = "playPause" | "next" | "previous" | "volumeUp" | "volumeDown";
 export type RepeatMode = "off" | "all" | "one";
@@ -20,6 +28,18 @@ export type RepeatMode = "off" | "all" | "one";
 export interface HomeSection {
   id: HomeSectionId;
   visible: boolean;
+}
+
+export interface SidebarItem {
+  id: SidebarItemId;
+  visible: boolean;
+}
+
+/** The three colours of the Custom theme; the rest are mixed from them. */
+export interface CustomColours {
+  background: string;
+  panel: string;
+  text: string;
 }
 
 export interface Settings {
@@ -37,6 +57,43 @@ export interface Settings {
   spotifyClientId: string;
   /** Keep the official Spotify app's window hidden while Petal uses it. */
   hideSpotifyApp: boolean;
+
+  // ---- Look ----
+  customColours: CustomColours;
+  font: FontId;
+  /** Size of everything in the window: 0.8 to 1.25. */
+  scale: number;
+  roundness: Roundness;
+  cardSize: CardSize;
+  /** Blur, shadows and animations. Off is lighter on older PCs. */
+  effects: boolean;
+  /** Background picture blur in pixels (0 to 40). */
+  backgroundBlur: number;
+  /** How much the background picture is darkened (or lightened): 0 to 0.9. */
+  backgroundDim: number;
+
+  // ---- Layout ----
+  sidebarItems: SidebarItem[];
+  /** Sidebar shows only icons. */
+  sidebarCollapsed: boolean;
+  playerButtons: Record<PlayerButtonId, boolean>;
+  songColumns: Record<SongColumnId, boolean>;
+
+  // ---- Playback ----
+  /** Songs start with a double click instead of one click. */
+  doubleClickToPlay: boolean;
+  /** How much the volume shortcut keys change the volume: 0.02 to 0.2. */
+  volumeStep: number;
+  nowPlayingBackground: NowPlayingBackground;
+  showNextUp: boolean;
+
+  // ---- Startup and window ----
+  startPage: StartPage;
+  showGreeting: boolean;
+  /** Shown in the Home greeting, e.g. "Good evening, Sam". */
+  greetingName: string;
+  /** The window's close button hides Petal to the tray (else it quits). */
+  closeToTray: boolean;
 }
 
 /** A playlist of Local Files, saved only on this PC. */
@@ -81,7 +138,45 @@ export const THEMES: { id: ThemeId; name: string }[] = [
   { id: "light", name: "Light" },
   { id: "oled", name: "OLED Black" },
   { id: "neon", name: "Neon" },
+  { id: "custom", name: "Custom" },
 ];
+
+/** Fonts that come with Windows, so nothing has to be downloaded. */
+export const FONTS: { id: FontId; name: string; css: string }[] = [
+  { id: "segoe", name: "Segoe UI", css: '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif' },
+  { id: "bahnschrift", name: "Bahnschrift", css: 'Bahnschrift, "Segoe UI", sans-serif' },
+  { id: "verdana", name: "Verdana", css: 'Verdana, "Segoe UI", sans-serif' },
+  { id: "trebuchet", name: "Trebuchet", css: '"Trebuchet MS", "Segoe UI", sans-serif' },
+  { id: "georgia", name: "Georgia", css: 'Georgia, "Times New Roman", serif' },
+  { id: "consolas", name: "Consolas", css: 'Consolas, "Cascadia Mono", monospace' },
+];
+
+export const ROUNDNESS: Record<Roundness, number> = { sharp: 0.25, normal: 1, round: 1.7 };
+export const CARD_SIZES: Record<CardSize, number> = { small: 116, medium: 148, large: 188 };
+
+export const SIDEBAR_NAMES: Record<SidebarItemId, string> = {
+  home: "Home",
+  spotify: "Spotify",
+  files: "My Files",
+  filePlaylists: "File Playlists",
+};
+
+export const PLAYER_BUTTON_NAMES: Record<PlayerButtonId, string> = {
+  shuffle: "Shuffle",
+  repeat: "Repeat",
+  like: "Like (♥)",
+  source: "Spotify / Local File label",
+  devices: "Play on another device",
+  nowPlaying: "Now Playing",
+  volume: "Volume",
+};
+
+export const SONG_COLUMN_NAMES: Record<SongColumnId, string> = {
+  number: "Number",
+  cover: "Cover Art",
+  album: "Album",
+  time: "Length",
+};
 
 export const SECTION_NAMES: Record<HomeSectionId, string> = {
   recent: "Recently played",
@@ -127,7 +222,58 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   spotifyClientId: "",
   hideSpotifyApp: true,
+
+  customColours: { background: "#14161f", panel: "#1c1f2b", text: "#f2f3f7" },
+  font: "segoe",
+  scale: 1,
+  roundness: "normal",
+  cardSize: "medium",
+  effects: true,
+  backgroundBlur: 0,
+  backgroundDim: 0.55,
+
+  sidebarItems: [
+    { id: "home", visible: true },
+    { id: "spotify", visible: true },
+    { id: "files", visible: true },
+    { id: "filePlaylists", visible: true },
+  ],
+  sidebarCollapsed: false,
+  playerButtons: { shuffle: true, repeat: true, like: true, source: true, devices: true, nowPlaying: true, volume: true },
+  songColumns: { number: true, cover: true, album: true, time: true },
+
+  doubleClickToPlay: false,
+  volumeStep: 0.05,
+  nowPlayingBackground: "cover",
+  showNextUp: true,
+
+  startPage: "last",
+  showGreeting: true,
+  greetingName: "",
+  closeToTray: true,
 };
+
+/** Settings that make up "the look", for the "Reset look" button. */
+export const LOOK_KEYS = [
+  "theme",
+  "accent",
+  "compact",
+  "customColours",
+  "font",
+  "scale",
+  "roundness",
+  "cardSize",
+  "effects",
+  "backgroundBlur",
+  "backgroundDim",
+  "sidebarItems",
+  "sidebarCollapsed",
+  "playerButtons",
+  "songColumns",
+  "nowPlayingBackground",
+  "showNextUp",
+  "showGreeting",
+] as const satisfies readonly (keyof Settings)[];
 
 export const DEFAULT_DATA: SavedData = { likedFiles: [], filePlaylists: [], recentlyPlayed: [] };
 

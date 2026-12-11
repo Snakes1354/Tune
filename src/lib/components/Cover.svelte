@@ -18,13 +18,13 @@
     round?: boolean;
   } = $props();
 
-  const src = $derived(url ?? (path ? coverUrl(path) : null));
+  const src = $derived(url ?? (path ? coverUrl(path, size) : null));
   let failed = $state(false);
   $effect(() => {
     src;
     failed = false;
   });
-  const r = $derived(round ? size / 2 : radius);
+  const r = $derived(round ? "50%" : `calc(${radius}px * var(--r, 1))`);
 </script>
 
 {#if src && !failed}
@@ -33,10 +33,10 @@
     alt=""
     loading="lazy"
     decoding="async"
-    style="width:{size}px;height:{size}px;border-radius:{r}px"
+    style="width:{size}px;height:{size}px;border-radius:{r}"
     onerror={() => (failed = true)} />
 {:else}
-  <div class="tile" style="width:{size}px;height:{size}px;border-radius:{r}px">
+  <div class="tile" style="width:{size}px;height:{size}px;border-radius:{r}">
     <Icon name="music" size={Math.round(size * 0.4)} />
   </div>
 {/if}

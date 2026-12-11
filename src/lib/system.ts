@@ -25,9 +25,9 @@ function runAction(action: ShortcutAction) {
     case "previous":
       return controls.previous();
     case "volumeUp":
-      return controls.changeVolume(0.05);
+      return controls.changeVolume(app.settings.volumeStep);
     case "volumeDown":
-      return controls.changeVolume(-0.05);
+      return controls.changeVolume(-app.settings.volumeStep);
   }
 }
 
@@ -68,8 +68,11 @@ export async function enterMini() {
   sizeBeforeMini = (await w.innerSize()).toLogical(scale);
   app.nowPlayingOpen = false;
   app.mini = true;
-  await w.setMinSize(new LogicalSize(MINI_SIZE.w, MINI_SIZE.h));
-  await w.setSize(new LogicalSize(MINI_SIZE.w, MINI_SIZE.h));
+  // Grow with the "Size" setting so the Mini-Player's contents still fit.
+  const z = app.settings.scale;
+  const size = new LogicalSize(Math.round(MINI_SIZE.w * z), Math.round(MINI_SIZE.h * z));
+  await w.setMinSize(size);
+  await w.setSize(size);
   await w.setResizable(false);
   await w.setAlwaysOnTop(true);
 }
@@ -87,6 +90,18 @@ export function hideToTray() {
   getCurrentWindow().hide();
 }
 
+/** The window's close button: hide to the tray or quit, as set in Settings. */
+export function closeButton() {
+  if (app.settings.closeToTray) hideToTray();
+  else quit();
+}
+
+export function setCloseToTray(on: boolean) {
+  app.settings.closeToTray = on;
+  app.saveSettings();
+  invoke("set_close_to_tray", { enabled: on });
+}
+
 export function minimize() {
   getCurrentWindow().minimize();
 }
@@ -102,7 +117,10 @@ export function quit() {
 
 /** Listens for the tray menu and for Resting starting or ending. */
 export async function listenToSystem() {
-  await listen<string>("control", (e) => runAction(e.payload as ShortcutAction));
+  await listen<string>("control", (e) => {
+    if (e.payload === "quit") quit();
+    else runAction(e.payload as ShortcutAction);
+  });
   await listen<boolean>("resting", (e) => {
     app.resting = e.payload;
     if (!e.payload) spotify.refreshNow();

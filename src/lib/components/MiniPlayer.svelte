@@ -48,22 +48,22 @@
   }
   .bar {
     height: 3px;
-    border-radius: 2px;
+    border-radius: calc(2px * var(--r, 1));
     background: var(--line);
     margin-top: 4px;
   }
   .bar div {
     height: 3px;
-    border-radius: 2px;
+    border-radius: calc(2px * var(--r, 1));
     background: var(--accent);
   }
   .play {
     width: 40px;
     height: 40px;
-    border-radius: 20px;
+    border-radius: calc(20px * var(--r, 1));
     border: 0;
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
     display: flex;
     align-items: center;
     justify-content: center;
