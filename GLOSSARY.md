@@ -76,8 +76,11 @@ _Avoid_: Full-screen mode
 A setting that shrinks rows so more songs fit on screen.
 
 **Resting**:
-The state Petal enters while a full-screen program runs: hidden in the tray, not drawing, music still playing.
+The state Petal enters while a full-screen program, or one of the user's Listed Games, is in front: hidden in the tray, not drawing, using as little memory as it can, music still playing.
 _Avoid_: Game mode, sleep, background mode
+
+**Listed Game**:
+A game the user added in Settings so Petal rests for it even when it plays in a window (full-screen games are found without being listed).
 
 **Theme**:
 A named set of colours for the whole app (Midnight, Light, OLED Black, Neon, or Custom with the user's own background, panel and text colours), combined with the user's Accent Colour.

@@ -14,7 +14,7 @@ A light, customizable music player for Windows. It plays your Spotify Premium mu
 - **Make it yours (Settings):** themes (Midnight, Light, OLED Black, Neon, or your own colours), any accent colour, font, size, sharp or round corners, card size, compact mode, Glass mode (see-through frosted panels in a colour you pick, with a tick box to turn it on or off), background picture with blur and dimness; reorder or hide sidebar items or shrink it to icons; pick the player bar buttons and song list columns; one or double click to play; Now Playing background; which page Petal opens on; greeting with your name; what the close button does. Save your whole setup to a file and load it on another PC.
 - **Light on your PC:** small cached copies of Cover Art, a fast first scan, an Effects switch to turn off blur and animations, and barely any work while music plays or Petal sits in the tray, even with a huge library
 - **Shortcut keys** that work inside games (Ctrl+Alt+Space play/pause, Ctrl+Alt+arrows to skip and change volume), plus media keys
-- **Resting:** when a full-screen game is in front, Petal hides to the tray and stops drawing; the music keeps playing
+- **Resting:** when a full-screen game is in front (or a game you listed that plays in a window), Petal hides to the tray, stops drawing and frees memory, so it costs no FPS; the music keeps playing
 - Closing the window hides Petal to the tray; quit from the tray icon's menu
 - Reopens where you left off
 

@@ -73,9 +73,27 @@ export function cleanSettings(loaded: unknown): Settings {
   for (const k of ["compact", "effects", "glass", "sidebarCollapsed", "doubleClickToPlay", "showNextUp", "showGreeting", "closeToTray", "checkForUpdates", "autoInstallUpdates", "autoRest", "hideSpotifyApp"] as const) {
     if (typeof s[k] !== "boolean") s[k] = d[k];
   }
+  s.restGames = cleanGames(s.restGames);
   if (typeof s.greetingName !== "string") s.greetingName = "";
   s.greetingName = s.greetingName.slice(0, 40);
   return s;
+}
+
+/** Game program names: just the file name, lowercase, no repeats, at most 100. */
+export function cleanGames(list: unknown): string[] {
+  if (!Array.isArray(list)) return [];
+  const out: string[] = [];
+  for (const g of list) {
+    if (typeof g !== "string") continue;
+    const name = programName(g);
+    if (name && name.length < 260 && !out.includes(name)) out.push(name);
+  }
+  return out.slice(0, 100);
+}
+
+/** "C:\\Games\\Thing\\Game.exe" → "game.exe" */
+export function programName(path: string): string {
+  return (path.split(/[\\/]/).pop() ?? "").trim().toLowerCase();
 }
 
 /**
@@ -196,6 +214,7 @@ class AppState {
       });
     }
     invoke("set_auto_rest", { enabled: this.settings.autoRest });
+    invoke("set_rest_games", { games: this.settings.restGames });
     invoke("set_close_to_tray", { enabled: this.settings.closeToTray });
     this.ready = true;
     await this.scan();

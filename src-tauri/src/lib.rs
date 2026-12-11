@@ -165,7 +165,10 @@ fn cover_workers() -> std::sync::mpsc::Sender<CoverJob> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let resting_state = Arc::new(resting::RestingState { enabled: AtomicBool::new(true) });
+    let resting_state = Arc::new(resting::RestingState {
+        enabled: AtomicBool::new(true),
+        games: std::sync::Mutex::new(Vec::new()),
+    });
 
     tauri::Builder::default()
         // Opening Petal a second time just brings the first one forward.
@@ -233,6 +236,8 @@ pub fn run() {
             library::scan_music_folder,
             library::allow_picture,
             resting::set_auto_rest,
+            resting::set_rest_games,
+            resting::open_programs,
             spotify::spotify_sign_in,
             spotify::spotify_token,
             spotify::spotify_sign_out,

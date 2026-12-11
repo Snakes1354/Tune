@@ -51,6 +51,8 @@ export interface Settings {
   startWithWindows: boolean;
   /** Rest automatically while a full-screen program is running. */
   autoRest: boolean;
+  /** Games that also start Resting when they play in a window: program file names like "game.exe". */
+  restGames: string[];
   homeSections: HomeSection[];
   shortcuts: Record<ShortcutAction, string>;
   /** The Client ID from the user's own Spotify developer app. Not a secret. */
@@ -219,6 +221,7 @@ export const DEFAULT_SETTINGS: Settings = {
   backgroundImage: null,
   startWithWindows: false,
   autoRest: true,
+  restGames: [],
   homeSections: [
     { id: "spRecent", visible: true },
     { id: "spPlaylists", visible: true },

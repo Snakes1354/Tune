@@ -8,7 +8,7 @@
   import Icon from "./Icon.svelte";
   import { getVersion } from "@tauri-apps/api/app";
   import { updates } from "$lib/updates.svelte";
-  import { cleanSettings } from "$lib/state.svelte";
+  import { cleanSettings, cleanGames } from "$lib/state.svelte";
   import { applyShortcuts, setCloseToTray, setStartWithWindows } from "$lib/system";
   import {
     SHORTCUT_NAMES,
@@ -115,6 +115,29 @@
 
   // ---- Backup: save the setup to a file, or load one ----
   /** Settings that belong to this PC or account, so they aren't in a setup file. */
+  function setGames(list: string[]) {
+    app.settings.restGames = cleanGames(list);
+    app.saveSettings();
+    invoke("set_rest_games", { games: app.settings.restGames });
+  }
+
+  /** Programs open right now, shown when "Add a game" is clicked (null = closed). */
+  let openPrograms = $state<{ name: string; title: string }[] | null>(null);
+
+  async function addGame() {
+    openPrograms = await invoke<{ name: string; title: string }[]>("open_programs").catch(() => []);
+  }
+
+  function pickProgram(name: string) {
+    setGames([...app.settings.restGames, name]);
+    openPrograms = null;
+  }
+
+  async function browseForGame() {
+    const picked = await open({ title: "Pick the game's program (.exe)", filters: [{ name: "Programs", extensions: ["exe"] }] });
+    if (typeof picked === "string") pickProgram(picked);
+  }
+
   const PER_PC: (keyof Settings)[] = ["musicFolder", "backgroundImage", "spotifyClientId", "startWithWindows"];
   let backupMessage = $state<string | null>(null);
 
@@ -143,6 +166,7 @@
       app.saveSettings();
       failedKeys = await applyShortcuts();
       invoke("set_auto_rest", { enabled: app.settings.autoRest });
+      invoke("set_rest_games", { games: app.settings.restGames });
       invoke("set_close_to_tray", { enabled: app.settings.closeToTray });
       backupMessage = "Loaded.";
     } catch (e) {
@@ -463,9 +487,37 @@
       </div>
     </div>
     <div class="row">
-      <span>Rest while a full-screen game is running <small class="muted">hides Petal to the tray; music keeps playing</small></span>
+      <span>Rest while a full-screen game is running <small class="muted">hides Petal to the tray so it doesn't draw anything or cost FPS; music keeps playing</small></span>
       <input type="checkbox" class="toggle" aria-label="Rest while a full-screen game is running" checked={app.settings.autoRest} onchange={(e) => { set("autoRest", e.currentTarget.checked); invoke("set_auto_rest", { enabled: e.currentTarget.checked }); }} />
     </div>
+    {#if app.settings.autoRest}
+      <div class="row games">
+        <span>Games that play in a window <small class="muted">full-screen games are found by themselves; add games you play in a window so Petal rests for them too</small></span>
+        <div class="game-list">
+          {#each app.settings.restGames as game (game)}
+            <span class="game">{game}<button class="icon-btn" aria-label="Remove {game}" title="Remove" onclick={() => setGames(app.settings.restGames.filter((g) => g !== game))}><Icon name="close" /></button></span>
+          {/each}
+          <button class="pill" onclick={addGame}>Add a game…</button>
+        </div>
+      </div>
+      {#if openPrograms}
+        <div class="picker">
+          <p class="muted note">Start the game first, then pick it here. These are the programs open right now:</p>
+          {#if openPrograms.length === 0}
+            <p class="muted note">No other programs are open.</p>
+          {/if}
+          <div class="program-list">
+            {#each openPrograms.filter((p) => !app.settings.restGames.includes(p.name)) as p (p.name)}
+              <button class="program" onclick={() => pickProgram(p.name)}><strong>{p.title}</strong><small class="muted">{p.name}</small></button>
+            {/each}
+          </div>
+          <div class="choices">
+            <button class="pill" onclick={browseForGame}>Find the game's file instead…</button>
+            <button class="pill" onclick={() => (openPrograms = null)}>Cancel</button>
+          </div>
+        </div>
+      {/if}
+    {/if}
     <div class="row">
       <span>Start Petal when Windows starts</span>
       <input type="checkbox" class="toggle" aria-label="Start Petal when Windows starts" checked={app.settings.startWithWindows} onchange={(e) => setStartWithWindows(e.currentTarget.checked)} />
@@ -551,6 +603,67 @@
     align-items: center;
     justify-content: space-between;
     gap: 16px;
+  }
+  .picker {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    margin-bottom: 8px;
+    border: 1px solid var(--line);
+    border-radius: calc(12px * var(--r, 1));
+  }
+  .program-list {
+    display: flex;
+    flex-direction: column;
+    max-height: 240px;
+    overflow-y: auto;
+  }
+  .program {
+    background: none;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 10px;
+    text-align: left;
+    border-radius: calc(8px * var(--r, 1));
+  }
+  .program:hover,
+  .program:focus-visible {
+    background: var(--panel-2);
+  }
+  .program strong {
+    font-weight: 500;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .game-list {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    max-width: 55%;
+  }
+  .game {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px 4px 2px 12px;
+    border: 1px solid var(--line);
+    border-radius: calc(999px * var(--r, 1));
+    font-size: 13px;
+  }
+  .game .icon-btn {
+    width: 26px;
+    height: 26px;
   }
   .row > span {
     min-width: 0;

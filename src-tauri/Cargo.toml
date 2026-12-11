@@ -41,6 +41,9 @@ windows-sys = { version = "0.59", features = [
   "Win32_Graphics_Gdi",
   "Win32_System_Threading",
 ] }
+# Same versions Tauri itself uses: to ask the web view to use less memory while Petal is hidden.
+webview2-com = "0.39"
+windows-core = "0.62"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls", "system-proxy"] }
