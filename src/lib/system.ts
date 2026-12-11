@@ -1,0 +1,107 @@
+// Connections to Windows: shortcut keys, the Mini-Player window size,
+// starting with Windows, and messages from the tray and Resting.
+
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
+import { register, unregisterAll } from "@tauri-apps/plugin-global-shortcut";
+import { enable, disable, isEnabled } from "@tauri-apps/plugin-autostart";
+import { app } from "./state.svelte";
+import { player } from "./player.svelte";
+import type { ShortcutAction } from "./types";
+
+const MINI_SIZE = { w: 440, h: 84 };
+const MIN_FULL = { w: 900, h: 600 };
+let sizeBeforeMini: LogicalSize | null = null;
+
+function runAction(action: ShortcutAction | "playPause" | "next" | "previous") {
+  switch (action) {
+    case "playPause":
+      return player.toggle();
+    case "next":
+      return player.next();
+    case "previous":
+      return player.previous();
+    case "volumeUp":
+      return player.setVolume(player.volume + 0.05);
+    case "volumeDown":
+      return player.setVolume(player.volume - 0.05);
+  }
+}
+
+/**
+ * Registers the shortcut keys from Settings. Returns the actions whose key
+ * couldn't be registered (usually because another app already uses it).
+ */
+export async function applyShortcuts(): Promise<ShortcutAction[]> {
+  await unregisterAll().catch(() => {});
+  const failed: ShortcutAction[] = [];
+  for (const [action, keys] of Object.entries(app.settings.shortcuts) as [ShortcutAction, string][]) {
+    if (!keys) continue;
+    try {
+      await register(keys, (e) => {
+        if (e.state === "Pressed") runAction(action);
+      });
+    } catch {
+      failed.push(action);
+    }
+  }
+  return failed;
+}
+
+export async function setStartWithWindows(on: boolean) {
+  try {
+    if (on) await enable();
+    else await disable();
+    app.settings.startWithWindows = await isEnabled();
+  } catch {
+    app.settings.startWithWindows = false;
+  }
+  app.saveSettings();
+}
+
+export async function enterMini() {
+  const w = getCurrentWindow();
+  const scale = await w.scaleFactor();
+  sizeBeforeMini = (await w.innerSize()).toLogical(scale);
+  app.nowPlayingOpen = false;
+  app.mini = true;
+  await w.setMinSize(new LogicalSize(MINI_SIZE.w, MINI_SIZE.h));
+  await w.setSize(new LogicalSize(MINI_SIZE.w, MINI_SIZE.h));
+  await w.setResizable(false);
+  await w.setAlwaysOnTop(true);
+}
+
+export async function leaveMini() {
+  const w = getCurrentWindow();
+  app.mini = false;
+  await w.setAlwaysOnTop(false);
+  await w.setResizable(true);
+  await w.setMinSize(new LogicalSize(MIN_FULL.w, MIN_FULL.h));
+  await w.setSize(sizeBeforeMini ?? new LogicalSize(1200, 760));
+}
+
+export function hideToTray() {
+  getCurrentWindow().hide();
+}
+
+export function minimize() {
+  getCurrentWindow().minimize();
+}
+
+export function toggleMaximize() {
+  getCurrentWindow().toggleMaximize();
+}
+
+export function quit() {
+  player.saveSession();
+  invoke("quit_app");
+}
+
+/** Listens for the tray menu and for Resting starting or ending. */
+export async function listenToSystem() {
+  await listen<string>("control", (e) => runAction(e.payload as ShortcutAction));
+  await listen<boolean>("resting", (e) => {
+    app.resting = e.payload;
+  });
+}

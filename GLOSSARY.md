@@ -1,0 +1,76 @@
+# Tune
+
+A personal, customizable music app for Windows that plays Spotify Premium music and the user's own music files, and stays out of the way while games run.
+
+## Sources
+
+**Spotify Song**:
+A song played through the user's Spotify Premium account. Counts toward Spotify Wrapped.
+_Avoid_: Online song, stream
+
+**Local File**:
+A music file (MP3, FLAC, M4A, WAV, OGG, Opus) stored in the Music Folder on the user's PC. Never counts toward Wrapped.
+_Avoid_: My song, offline song, download
+
+A Local File and a Spotify Song are never treated as the same song, even when they are the same recording.
+
+**Spotify Playlist**:
+A playlist of Spotify Songs, saved in the user's Spotify account.
+_Avoid_: Online playlist
+
+**File Playlist**:
+A playlist of Local Files, saved only on the user's PC.
+_Avoid_: Local playlist, offline playlist
+
+**Liked Songs**:
+The user's Spotify list of saved Spotify Songs.
+
+**Liked Files**:
+Tune's own list of saved Local Files, kept only on the PC.
+_Avoid_: Favourites, liked songs (for files)
+
+**Music Folder**:
+The one folder on the PC that Tune reads Local Files from; the user can change it.
+_Avoid_: Library folder
+
+## Pictures
+
+**Cover Art**:
+The picture belonging to an album, shared by every song on that album.
+_Avoid_: Photo, album photo, image, thumbnail
+
+**Folder Cover**:
+A picture file (such as `cover.jpg` or `folder.jpg`) beside Local Files that stands in as their Cover Art when the files carry none inside them.
+_Avoid_: Fallback image
+
+**Placeholder Tile**:
+The plain music-note square shown when a song has no Cover Art anywhere.
+_Avoid_: Default image, blank cover
+
+## Screens and modes
+
+**Main Window**:
+The full app window with the library on the left, the page in the middle and the Player Bar along the bottom.
+
+**Player Bar**:
+The strip along the bottom of the Main Window with the playing song and its controls.
+_Avoid_: Footer, now playing bar
+
+**Mini-Player**:
+A small always-on-top bar showing the playing song and its controls.
+_Avoid_: Widget, compact window
+
+**Now Playing View**:
+The full-screen view of the playing song with large Cover Art.
+_Avoid_: Full-screen mode
+
+**Compact Mode**:
+A setting that shrinks rows so more songs fit on screen.
+
+**Resting**:
+The state Tune enters while a full-screen program runs: hidden in the tray, not drawing, music still playing.
+_Avoid_: Game mode, sleep, background mode
+
+**Theme**:
+A named set of colours for the whole app (Midnight, Light, OLED Black, Neon), combined with the user's Accent Colour.
+_Avoid_: Skin, style

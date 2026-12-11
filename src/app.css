@@ -1,0 +1,145 @@
+/* Themes. Each sets the same colour names; the accent colour comes from Settings. */
+:root,
+[data-theme="midnight"] {
+  --bg: #12131a;
+  --panel: #1a1c25;
+  --panel-2: #1f2230;
+  --chrome: #0d0e13;
+  --text: #f2f3f7;
+  --muted: #a3a7b7;
+  --line: #2c2f3b;
+  --hover: rgba(255, 255, 255, 0.06);
+  --shadow: rgba(0, 0, 0, 0.45);
+}
+[data-theme="light"] {
+  --bg: #f7f7fa;
+  --panel: #ffffff;
+  --panel-2: #eeeff4;
+  --chrome: #ececf1;
+  --text: #17181d;
+  --muted: #5d6170;
+  --line: #e0e1e8;
+  --hover: rgba(0, 0, 0, 0.05);
+  --shadow: rgba(0, 0, 0, 0.15);
+}
+[data-theme="oled"] {
+  --bg: #000000;
+  --panel: #0b0b0d;
+  --panel-2: #141417;
+  --chrome: #000000;
+  --text: #ededed;
+  --muted: #9a9aa0;
+  --line: #1f1f23;
+  --hover: rgba(255, 255, 255, 0.06);
+  --shadow: rgba(0, 0, 0, 0.6);
+}
+[data-theme="neon"] {
+  --bg: #0e0b1a;
+  --panel: #17122b;
+  --panel-2: #1f1838;
+  --chrome: #0a0814;
+  --text: #f4f0ff;
+  --muted: #b3a8d9;
+  --line: #2e2550;
+  --hover: rgba(255, 255, 255, 0.07);
+  --shadow: rgba(0, 0, 0, 0.5);
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-size: 14px;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* While Resting, stop all motion. */
+.resting *,
+.resting *::before,
+.resting *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--muted);
+}
+.icon-btn:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+.icon-btn.on {
+  color: var(--accent);
+}
+.pill {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: transparent;
+  font-weight: 600;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.pill:hover {
+  background: var(--hover);
+}
+.pill.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.muted {
+  color: var(--muted);
+}
+.ellipsis {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+}
+::-webkit-scrollbar {
+  width: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 5px;
+}
+input[type="range"] {
+  accent-color: var(--accent);
+}
