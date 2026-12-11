@@ -10,6 +10,7 @@ import { app } from "./state.svelte";
 import { player } from "./player.svelte";
 import { controls } from "./controls.svelte";
 import { spotify } from "./spotify.svelte";
+import { updates } from "./updates.svelte";
 import type { ShortcutAction } from "./types";
 
 const MINI_SIZE = { w: 440, h: 84 };
@@ -110,8 +111,11 @@ export function toggleMaximize() {
   getCurrentWindow().toggleMaximize();
 }
 
-export function quit() {
+export async function quit() {
   player.saveSession();
+  // A downloaded update installs on the way out (Petal closes either way;
+  // if the install fails it just quits as normal).
+  await updates.installOnQuit().catch(() => {});
   invoke("quit_app");
 }
 

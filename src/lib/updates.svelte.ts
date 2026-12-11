@@ -1,12 +1,33 @@
 // In-app updates: Petal looks for a newer version on its GitHub Releases
-// page and installs it when the user clicks. Updates are signed, and the
-// updater refuses any that weren't signed with Petal's own key.
+// page. Updates are signed, and the updater refuses any that weren't signed
+// with Petal's own key.
+//
+// With "Install updates by itself" on (the default), a new version is
+// downloaded quietly and installed at a moment it can't get in the way:
+// when Petal is quit, or once no Local File is playing, no game is in front
+// and nobody has touched Petal for a few minutes. Petal then closes and
+// opens again by itself, back in the tray if that's where it was.
 
 import { check, type Update } from "@tauri-apps/plugin-updater";
+import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { app } from "./state.svelte";
 import { player } from "./player.svelte";
 
-export type UpdateStatus = "idle" | "checking" | "upToDate" | "available" | "downloading" | "installing" | "error";
+export type UpdateStatus =
+  | "idle"
+  | "checking"
+  | "upToDate"
+  | "available"
+  | "downloading"
+  | "ready"
+  | "installing"
+  | "error";
+
+/** How often a running Petal looks again (it can sit in the tray for days). */
+const CHECK_EVERY = 6 * 60 * 60 * 1000;
+/** How long nobody must have touched Petal before it updates itself. */
+const QUIET_FOR = 3 * 60 * 1000;
 
 class Updates {
   status = $state<UpdateStatus>("idle");
@@ -18,22 +39,31 @@ class Updates {
   progress = $state(0);
   error = $state<string | null>(null);
   private found: Update | null = null;
+  private lastTouched = Date.now();
+  private started = false;
 
+  /** A new version is waiting (shows the dot on Settings). */
   get available() {
-    return this.status === "available";
+    return this.status === "available" || this.status === "ready";
   }
 
-  /** Looks for a newer version. `quiet` hides failures (used at startup). */
+  private get busy() {
+    return this.status === "checking" || this.status === "downloading" || this.status === "installing";
+  }
+
+  /** Looks for a newer version. `quiet` hides failures (used for the automatic checks). */
   async check(quiet = false) {
-    if (this.status === "checking" || this.status === "downloading" || this.status === "installing") return;
+    if (this.busy || this.status === "ready") return;
     this.status = "checking";
     this.error = null;
     try {
-      this.found = await check({ timeout: 20_000 });
-      if (this.found) {
-        this.version = this.found.version;
-        this.notes = this.found.body?.trim() || null;
+      const found = await check({ timeout: 20_000 });
+      if (found) {
+        this.found = found;
+        this.version = found.version;
+        this.notes = found.body?.trim() || null;
         this.status = "available";
+        if (app.settings.autoInstallUpdates) await this.download(true);
       } else {
         this.status = "upToDate";
       }
@@ -44,43 +74,100 @@ class Updates {
     }
   }
 
-  /** Downloads and installs the update; Petal closes and the installer reopens it. */
-  async install() {
+  /** Fetches the new version without installing it yet. */
+  private async download(quiet: boolean) {
     const update = this.found;
-    if (!update) return;
+    if (!update) return false;
     this.status = "downloading";
     this.progress = 0;
-    this.error = null;
-    player.saveSession();
     let total = 0;
     let got = 0;
     try {
-      await update.downloadAndInstall((event) => {
+      await update.download((event) => {
         if (event.event === "Started") {
           total = event.data.contentLength ?? 0;
           this.progress = total ? 0 : -1;
         } else if (event.event === "Progress") {
           got += event.data.chunkLength;
           if (total) this.progress = Math.min(1, got / total);
-        } else if (event.event === "Finished") {
-          this.status = "installing";
         }
       });
+      this.status = "ready";
+      return true;
     } catch (e) {
-      this.status = "error";
-      this.error = `The update didn't install: ${String((e as Error)?.message ?? e)}`;
+      // A failed download is tried again at the next check.
+      this.status = quiet ? "available" : "error";
+      if (!quiet) this.error = `The update didn't download: ${message(e)}`;
+      console.warn("update download failed", e);
+      return false;
     }
   }
 
-  /** At startup, if allowed in Settings: one quiet check, after Petal has settled and not mid-game. */
+  /**
+   * Installs now. Petal closes; with `restart` the installer opens it again
+   * (in the tray if it was hidden there).
+   */
+  async install(restart = true) {
+    if (this.status === "installing") return;
+    if (this.status !== "ready" && !(await this.download(false))) return;
+    const update = this.found;
+    if (!update) return;
+    player.saveSession();
+    this.status = "installing";
+    let hidden = false;
+    if (restart) {
+      try {
+        hidden = !(await getCurrentWindow().isVisible());
+      } catch {
+        hidden = false;
+      }
+      await invoke("open_hidden_next_time", { hidden }).catch(() => {});
+    }
+    try {
+      await update.install({ restartAfterInstall: restart });
+    } catch (e) {
+      if (hidden) await invoke("open_hidden_next_time", { hidden: false }).catch(() => {});
+      this.status = "error";
+      this.error = `The update didn't install: ${message(e)}`;
+    }
+  }
+
+  /** Called when Petal is quitting: a downloaded update installs on the way out. */
+  async installOnQuit() {
+    if (this.status !== "ready" || !app.settings.autoInstallUpdates) return false;
+    await this.install(false);
+    return true;
+  }
+
+  /** Starts the automatic checks, if allowed in Settings. */
   checkSoon() {
-    if (!app.settings.checkForUpdates) return;
+    if (this.started) return;
+    this.started = true;
+    const touched = () => (this.lastTouched = Date.now());
+    for (const type of ["pointerdown", "pointermove", "keydown", "wheel"]) {
+      window.addEventListener(type, touched, { passive: true });
+    }
     const tryNow = () => {
+      if (!app.settings.checkForUpdates) return;
       if (app.resting) setTimeout(tryNow, 60_000);
       else this.check(true);
     };
     setTimeout(tryNow, 15_000);
+    setInterval(tryNow, CHECK_EVERY);
+    setInterval(() => this.installIfQuiet(), 30_000);
   }
+
+  /** The moment a downloaded update can go in without anyone noticing. */
+  private installIfQuiet() {
+    if (this.status !== "ready" || !app.settings.autoInstallUpdates) return;
+    if (app.resting || player.playing) return;
+    if (Date.now() - this.lastTouched < QUIET_FOR) return;
+    this.install(true);
+  }
+}
+
+function message(e: unknown) {
+  return String((e as Error)?.message ?? e);
 }
 
 export const updates = new Updates();

@@ -476,7 +476,8 @@
     <h2>Updates</h2>
     <div class="row">
       <span>
-        {#if updates.status === "available"}<strong>Petal {updates.version} is ready to install</strong><small class="muted">you have {version || "an older version"}</small>
+        {#if updates.status === "ready"}<strong>Petal {updates.version} is downloaded</strong><small class="muted">{app.settings.autoInstallUpdates ? "it installs by itself when you're not using Petal, or when you quit it" : `you have ${version || "an older version"}`}</small>
+        {:else if updates.status === "available"}<strong>Petal {updates.version} is ready to install</strong><small class="muted">you have {version || "an older version"}</small>
         {:else if updates.status === "checking"}Looking for a new version…
         {:else if updates.status === "upToDate"}You have the newest Petal ({version})
         {:else if updates.status === "downloading"}Downloading Petal {updates.version}… {updates.progress >= 0 ? `${Math.round(updates.progress * 100)}%` : ""}
@@ -484,8 +485,8 @@
         {:else}Petal {version}{/if}
       </span>
       <div class="choices">
-        {#if updates.status === "available"}
-          <button class="pill primary" onclick={() => updates.install()}>Install and restart</button>
+        {#if updates.available}
+          <button class="pill primary" onclick={() => updates.install()}>{updates.status === "ready" ? "Restart now" : "Install and restart"}</button>
         {:else}
           <button class="pill" disabled={updates.status === "checking" || updates.status === "downloading" || updates.status === "installing"} onclick={() => updates.check()}>Check for updates</button>
         {/if}
@@ -494,11 +495,15 @@
     {#if updates.status === "downloading" && updates.progress >= 0}
       <progress max="1" value={updates.progress} aria-label="Download progress"></progress>
     {/if}
-    {#if updates.status === "available" && updates.notes}<p class="muted note notes">{updates.notes}</p>{/if}
+    {#if updates.available && updates.notes}<p class="muted note notes">{updates.notes}</p>{/if}
     {#if updates.error}<p class="error">{updates.error}</p>{/if}
     <div class="row">
-      <span>Look for updates when Petal opens <small class="muted">only tells you; never installs without your click</small></span>
-      <input type="checkbox" class="toggle" aria-label="Look for updates when Petal opens" checked={app.settings.checkForUpdates} onchange={(e) => set("checkForUpdates", e.currentTarget.checked)} />
+      <span>Look for updates <small class="muted">when Petal opens and every few hours</small></span>
+      <input type="checkbox" class="toggle" aria-label="Look for updates" checked={app.settings.checkForUpdates} onchange={(e) => set("checkForUpdates", e.currentTarget.checked)} />
+    </div>
+    <div class="row">
+      <span>Install updates by itself <small class="muted">downloads quietly, then installs when no music from your files is playing and you haven't touched Petal for a few minutes, or when you quit</small></span>
+      <input type="checkbox" class="toggle" aria-label="Install updates by itself" disabled={!app.settings.checkForUpdates} checked={app.settings.autoInstallUpdates} onchange={(e) => set("autoInstallUpdates", e.currentTarget.checked)} />
     </div>
   </section>
 

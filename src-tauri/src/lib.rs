@@ -21,6 +21,43 @@ fn show_main(app: &AppHandle) {
     }
 }
 
+/// Where the note "reopen hidden" is kept while an update installs.
+fn open_hidden_note(app: &AppHandle) -> Option<PathBuf> {
+    app.path().app_config_dir().ok().map(|d| d.join("open-hidden.txt"))
+}
+
+fn now_secs() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+/// Before an update installs while Petal is hidden in the tray: the next
+/// start (straight after the update) stays in the tray instead of popping up.
+#[tauri::command]
+fn open_hidden_next_time(app: AppHandle, hidden: bool) {
+    let Some(path) = open_hidden_note(&app) else { return };
+    if hidden {
+        if let Some(dir) = path.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let _ = std::fs::write(&path, now_secs().to_string());
+    } else {
+        let _ = std::fs::remove_file(&path);
+    }
+}
+
+/// True if the note was left within the last 10 minutes; the note is used up either way,
+/// so an old one can never keep the window hidden on a normal start.
+fn take_open_hidden(app: &AppHandle) -> bool {
+    let Some(path) = open_hidden_note(app) else { return false };
+    let Ok(text) = std::fs::read_to_string(&path) else { return false };
+    let _ = std::fs::remove_file(&path);
+    let written: u64 = text.trim().parse().unwrap_or(0);
+    now_secs().saturating_sub(written) < 600
+}
+
 /// Really quits (closing the window only hides it to the tray).
 #[tauri::command]
 fn quit_app(app: AppHandle) {
@@ -164,6 +201,11 @@ pub fn run() {
         })
         .manage(resting_state.clone())
         .setup(move |app| {
+            // The window starts hidden (see tauri.conf.json) and is shown here,
+            // unless Petal is reopening in the tray after an update.
+            if !take_open_hidden(app.handle()) {
+                show_main(app.handle());
+            }
             build_tray(app.handle())?;
             resting::start(app.handle().clone(), resting_state.clone());
             Ok(())
@@ -183,6 +225,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             quit_app,
             set_close_to_tray,
+            open_hidden_next_time,
             storage::load_json,
             storage::save_json,
             storage::export_setup,
