@@ -126,10 +126,10 @@ class Spotify {
   error = $state<string | null>(null);
   profile = $state<{ id: string; display_name: string | null; product?: string } | null>(null);
 
-  playlists = $state<SpPlaylist[]>([]);
+  playlists = $state.raw<SpPlaylist[]>([]);
   playlistsLoaded = $state(false);
 
-  liked = $state<SpTrack[]>([]);
+  liked = $state.raw<SpTrack[]>([]);
   likedTotal = $state(0);
   private likedNext: string | null = null;
   private likedLoading = false;
@@ -137,16 +137,16 @@ class Spotify {
   /** Whether each track (by URI) is in Liked Songs, as far as Petal knows. */
   likedState = $state<Record<string, boolean>>({});
 
-  recent = $state<SpTrack[]>([]);
-  topArtists = $state<SpArtist[]>([]);
+  recent = $state.raw<SpTrack[]>([]);
+  topArtists = $state.raw<SpArtist[]>([]);
 
   playback = $state<SpPlayback | null>(null);
   /** When `playback` was read, to move the position along between reads. */
   private readAt = 0;
   /** The position now, moved along smoothly between reads. */
   position = $state(0);
-  devices = $state<SpDevice[]>([]);
-  queue = $state<SpTrack[]>([]);
+  devices = $state.raw<SpDevice[]>([]);
+  queue = $state.raw<SpTrack[]>([]);
   private computerName = "";
   private pollTimer: ReturnType<typeof setTimeout> | undefined;
   private tickTimer: ReturnType<typeof setInterval> | undefined;

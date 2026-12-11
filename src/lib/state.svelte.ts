@@ -118,7 +118,8 @@ class AppState {
   resting = $state(false);
   ready = $state(false);
 
-  files = $state<LocalFile[]>([]);
+  /** Replaced as a whole after each scan, never changed in place (lighter on big libraries). */
+  files = $state.raw<LocalFile[]>([]);
   scanning = $state(false);
   scanError = $state<string | null>(null);
 
@@ -165,14 +166,20 @@ class AppState {
   }, 400);
 
   async load(): Promise<Session> {
-    const [s, d, sess] = await Promise.all([
+    const [s, d, sess, q] = await Promise.all([
       invoke("load_json", { name: "settings" }),
       invoke("load_json", { name: "data" }),
       invoke("load_json", { name: "session" }),
+      invoke<{ queue?: unknown } | null>("load_json", { name: "queue" }),
     ]);
     this.settings = cleanSettings(s);
     this.data = withDefaults(DEFAULT_DATA, d);
     const session = withDefaults(DEFAULT_SESSION, sess);
+    const saved = q?.queue;
+    if (Array.isArray(saved) && saved.every((p) => typeof p === "string")) {
+      session.queue = saved;
+      session.queueFromFile = true;
+    }
     this.view = startView(this.settings.startPage, session.view);
 
     if (!this.settings.musicFolder) {

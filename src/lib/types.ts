@@ -123,8 +123,13 @@ export interface SavedData {
 /** Where the user left off, restored when Petal opens. */
 export interface Session {
   view: View;
+  /** Kept in its own file ("queue"); older versions saved it here. */
   queue: string[];
   queueIndex: number;
+  /** The song that was on, so the right one is found even if the queue file is older. */
+  queueSong?: string | null;
+  /** Set while loading (never saved): the queue came from its own file, so it needn't be written again. */
+  queueFromFile?: boolean;
   position: number;
   volume: number;
   shuffle: boolean;

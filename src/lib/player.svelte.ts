@@ -19,7 +19,8 @@ class Player {
   /** The queue in the order the user chose, kept so shuffle can be undone. */
   private ordered: string[] = [];
 
-  queue = $state<string[]>([]);
+  /** Replaced as a whole, never changed in place. */
+  queue = $state.raw<string[]>([]);
   index = $state(-1);
   playing = $state(false);
   position = $state(0);
@@ -35,6 +36,8 @@ class Player {
   upNext = $derived(app.filesFor(this.queue.slice(this.index + 1, this.index + 21)));
 
   private lastSessionSave = 0;
+  /** The queue as last written to disk (starts as the empty one). */
+  private savedQueue: string[] = [];
   /** Called when a Local File starts playing, so Spotify can pause. */
   onStartedPlaying: () => void = () => {};
 
@@ -51,8 +54,13 @@ class Player {
     this.audio.addEventListener("loadedmetadata", () => (this.duration = this.audio.duration));
     this.audio.addEventListener("timeupdate", () => {
       // Nothing to update on screen while Resting or hidden in the tray.
-      if (!app.resting && !document.hidden) this.position = this.audio.currentTime;
-      if (Date.now() - this.lastSessionSave > 10_000) this.saveSession();
+      // The clock shows whole seconds, so the screen is only updated once a
+      // second instead of every time the browser reports (about 4 times).
+      if (!app.resting && !document.hidden) {
+        const t = this.audio.currentTime;
+        if (Math.floor(t) !== Math.floor(this.position) || Math.abs(t - this.position) > 1) this.position = t;
+      }
+      if (Date.now() - this.lastSessionSave > 15_000) this.saveSession();
     });
     this.audio.addEventListener("ended", () => this.onEnded());
     this.audio.addEventListener("error", () => {
@@ -81,7 +89,8 @@ class Player {
     if (queue.length === 0) return;
     this.ordered = queue;
     this.queue = queue;
-    const current = session.queue[session.queueIndex];
+    if (session.queueFromFile && queue.length === session.queue.length) this.savedQueue = queue;
+    const current = session.queueSong ?? session.queue[session.queueIndex];
     const i = current ? queue.indexOf(current) : 0;
     this.load(i >= 0 ? i : 0, false, i >= 0 ? session.position : 0);
   }
@@ -224,11 +233,21 @@ class Player {
     });
   }
 
+  /**
+   * Saves where you are. The queue can hold a whole library, so it goes in
+   * its own file, written only when it changes; the small session file
+   * (song, place, volume) is what gets written every few seconds.
+   */
   saveSession() {
     this.lastSessionSave = Date.now();
+    if (!sameList(this.queue, this.savedQueue)) {
+      this.savedQueue = this.queue;
+      invoke("save_json", { name: "queue", value: { queue: this.queue } });
+    }
     const session: Session = {
       view: $state.snapshot(app.view),
-      queue: $state.snapshot(this.queue),
+      queue: [],
+      queueSong: this.queue[this.index] ?? null,
       queueIndex: this.index,
       position: this.audio.currentTime || 0,
       volume: this.volume,
@@ -237,6 +256,14 @@ class Player {
     };
     invoke("save_json", { name: "session", value: session });
   }
+}
+
+/** Comparing is far cheaper than writing a big queue to disk again. */
+function sameList(a: string[], b: string[]) {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
 }
 
 export const player = new Player();

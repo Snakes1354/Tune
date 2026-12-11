@@ -24,6 +24,9 @@ function applyGlass(s: Settings) {
   const root = document.documentElement;
   const css = root.style;
   root.classList.toggle("glass", s.glass);
+  // Live blur is only worth its cost over a picture: over the smooth colour
+  // wash it looks the same without it (see app.css).
+  root.classList.toggle("glass-pic", s.glass && !!s.backgroundImage);
   if (!s.glass) return;
   const light = s.theme === "light" || (s.theme === "custom" && isLight(s.customColours.background));
   const tint = s.glassColour;

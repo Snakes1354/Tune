@@ -1,6 +1,7 @@
 Petal now updates itself. From this version on, new versions download quietly and install when you're not using Petal (or when you quit it). You can turn this off in Settings → Updates.
 
 Also in this version:
+- Lighter on your PC: uses about a third of the memory with big libraries, much less work while music plays, and no more big saves every few seconds
 - Glass mode: Settings → Look → tick Glass for see-through frosted panels, pick the glass colour and how frosted it is
 - Clearer messages when Spotify refuses to connect
 - The version number is shown at the bottom of Settings
