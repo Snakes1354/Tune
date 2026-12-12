@@ -1,4 +1,4 @@
-Petal now updates itself. From this version on, new versions download quietly and install when you're not using Petal (or when you quit it). You can turn this off in Settings → Updates.
+Petal now updates itself (this is the first version installed that way). From this version on, new versions download quietly and install when you're not using Petal (or when you quit it). You can turn this off in Settings → Updates.
 
 Also in this version:
 - Move things around (Settings → Layout): sidebar on the left or right, player bar at the bottom or top, and three Now Playing layouts: side by side, centred, or big cover
