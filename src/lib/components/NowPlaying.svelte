@@ -7,6 +7,16 @@
   import { controls } from "$lib/controls.svelte";
 
   const now = $derived(controls.now);
+  const layout = $derived(app.settings.nowPlayingLayout);
+  // Big cover: the art itself fills the screen (sharp, not blurred).
+  let fullFailed = $state(false);
+  const full = $derived(
+    layout === "cover" && now ? (now.bigCoverUrl ?? (now.coverPath ? coverUrl(now.coverPath, 1024) : null)) : null,
+  );
+  $effect(() => {
+    full;
+    fullFailed = false;
+  });
   // The background: the cover blurred (a tiny copy is enough, since the blur
   // hides detail), the accent colour, or plain, as set in Settings.
   const style = $derived(app.settings.nowPlayingBackground === "cover" && !app.settings.effects ? "accent" : app.settings.nowPlayingBackground);
@@ -29,8 +39,11 @@
   });
 </script>
 
-<div class="np" class:accent={style === "accent"}>
-  {#if backdrop}
+<div class="np {layout}" class:accent={style === "accent"}>
+  {#if full && !fullFailed}
+    <img class="full" src={full} alt="" aria-hidden="true" onerror={() => (fullFailed = true)} />
+    <div class="fade"></div>
+  {:else if backdrop}
     <img class="blur" src={backdrop} alt="" aria-hidden="true" />
   {/if}
   <div class="shade"></div>
@@ -44,7 +57,9 @@
 
     {#if now}
       <div class="body">
-        <Cover path={now.coverPath} url={now.bigCoverUrl} size={380} radius={16} />
+        {#if layout !== "cover" || !full || fullFailed}
+          <Cover path={now.coverPath} url={now.bigCoverUrl} size={layout === "side" ? 380 : 260} radius={16} />
+        {/if}
         <div class="side">
           <div class="titles">
             <div class="names">
@@ -69,7 +84,7 @@
             <button class="ctl" class:on={now.repeat !== "off"} aria-label="Repeat: {now.repeat}" onclick={() => controls.cycleRepeat()}><Icon name={now.repeat === "one" ? "repeatOne" : "repeat"} size={22} /></button>
           </div>
 
-          {#if app.settings.showNextUp}
+          {#if app.settings.showNextUp && layout === "side"}
           <div class="queue">
             <span class="kicker">Next up</span>
             {#each upNext as q (q.key)}
@@ -242,6 +257,61 @@
   .qt small,
   .dim {
     color: rgba(255, 255, 255, 0.75);
+  }
+  /* Centred: the cover above, everything else in a column below it. */
+  .centered .body {
+    flex-direction: column;
+    justify-content: center;
+    gap: 26px;
+  }
+  .centered .side {
+    flex: 0 0 auto;
+    width: min(560px, 100%);
+    gap: 16px;
+  }
+  .centered .titles {
+    justify-content: center;
+    text-align: center;
+    position: relative;
+  }
+  .centered .titles .big {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+  }
+  .centered .names {
+    padding: 0 56px;
+  }
+  .centered h1 {
+    font-size: 34px;
+  }
+  .centered .controls {
+    justify-content: center;
+  }
+  .full ~ .shade {
+    display: none;
+  }
+  /* Big cover: the art fills the screen; the details sit at the bottom over a fade. */
+  .full {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .fade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.35), transparent 25%, transparent 45%, rgba(0, 0, 0, 0.85));
+  }
+  .cover .body {
+    align-items: flex-end;
+  }
+  .cover .side {
+    max-width: 720px;
+  }
+  .cover h1 {
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
   }
   .empty {
     margin: auto;

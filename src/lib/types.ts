@@ -84,6 +84,10 @@ export interface Settings {
   sidebarItems: SidebarItem[];
   /** Sidebar shows only icons. */
   sidebarCollapsed: boolean;
+  /** Which side of the window the Sidebar is on. */
+  sidebarSide: "left" | "right";
+  /** Where the player bar sits. */
+  playerBarAt: "bottom" | "top";
   playerButtons: Record<PlayerButtonId, boolean>;
   songColumns: Record<SongColumnId, boolean>;
 
@@ -93,6 +97,8 @@ export interface Settings {
   /** How much the volume shortcut keys change the volume: 0.02 to 0.2. */
   volumeStep: number;
   nowPlayingBackground: NowPlayingBackground;
+  /** How the Now Playing screen is arranged. */
+  nowPlayingLayout: NowPlayingLayout;
   showNextUp: boolean;
 
   // ---- Startup and window ----
@@ -260,12 +266,15 @@ export const DEFAULT_SETTINGS: Settings = {
     { id: "filePlaylists", visible: true },
   ],
   sidebarCollapsed: false,
+  sidebarSide: "left",
+  playerBarAt: "bottom",
   playerButtons: { shuffle: true, repeat: true, like: true, source: true, devices: true, nowPlaying: true, volume: true },
   songColumns: { number: true, cover: true, album: true, time: true },
 
   doubleClickToPlay: false,
   volumeStep: 0.05,
   nowPlayingBackground: "cover",
+  nowPlayingLayout: "side",
   showNextUp: true,
 
   startPage: "last",
@@ -277,6 +286,15 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 /** Settings that make up "the look", for the "Reset look" button. */
+/** Side by side: cover left, details right. Centred: cover above, details below. Big cover: the cover fills the screen with the controls over it. */
+export type NowPlayingLayout = "side" | "centered" | "cover";
+
+export const NOW_PLAYING_LAYOUTS: Record<NowPlayingLayout, string> = {
+  side: "Side by side",
+  centered: "Centred",
+  cover: "Big cover",
+};
+
 export const LOOK_KEYS = [
   "theme",
   "accent",
@@ -294,9 +312,12 @@ export const LOOK_KEYS = [
   "backgroundDim",
   "sidebarItems",
   "sidebarCollapsed",
+  "sidebarSide",
+  "playerBarAt",
   "playerButtons",
   "songColumns",
   "nowPlayingBackground",
+  "nowPlayingLayout",
   "showNextUp",
   "showGreeting",
 ] as const satisfies readonly (keyof Settings)[];

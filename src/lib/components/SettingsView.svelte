@@ -16,6 +16,7 @@
     FONTS,
     DEFAULT_SETTINGS,
     LOOK_KEYS,
+    NOW_PLAYING_LAYOUTS,
     SIDEBAR_NAMES,
     PLAYER_BUTTON_NAMES,
     SONG_COLUMN_NAMES,
@@ -351,6 +352,30 @@
             <button class="icon-btn" aria-label="Move {SIDEBAR_NAMES[item.id]} up" disabled={i === 0} onclick={() => moveSidebarItem(i, -1)}><Icon name="up" size={16} /></button>
             <button class="icon-btn" aria-label="Move {SIDEBAR_NAMES[item.id]} down" disabled={i === app.settings.sidebarItems.length - 1} onclick={() => moveSidebarItem(i, 1)}><Icon name="down" size={16} /></button>
           </div>
+        {/each}
+      </div>
+    </div>
+    <div class="row">
+      <span>Sidebar side</span>
+      <div class="choices">
+        {#each [["left", "Left"], ["right", "Right"]] as [id, label]}
+          <button class="pill" class:primary={app.settings.sidebarSide === id} aria-pressed={app.settings.sidebarSide === id} onclick={() => set("sidebarSide", id as Settings["sidebarSide"])}>{label}</button>
+        {/each}
+      </div>
+    </div>
+    <div class="row">
+      <span>Player bar</span>
+      <div class="choices">
+        {#each [["bottom", "Bottom"], ["top", "Top"]] as [id, label]}
+          <button class="pill" class:primary={app.settings.playerBarAt === id} aria-pressed={app.settings.playerBarAt === id} onclick={() => set("playerBarAt", id as Settings["playerBarAt"])}>{label}</button>
+        {/each}
+      </div>
+    </div>
+    <div class="row">
+      <span>Now Playing layout <small class="muted">Next up shows in Side by side</small></span>
+      <div class="choices">
+        {#each Object.entries(NOW_PLAYING_LAYOUTS) as [id, label]}
+          <button class="pill" class:primary={app.settings.nowPlayingLayout === id} aria-pressed={app.settings.nowPlayingLayout === id} onclick={() => set("nowPlayingLayout", id as Settings["nowPlayingLayout"])}>{label}</button>
         {/each}
       </div>
     </div>

@@ -63,6 +63,9 @@ export function cleanSettings(loaded: unknown): Settings {
   s.roundness = oneOf(s.roundness, Object.keys(ROUNDNESS) as Settings["roundness"][], d.roundness);
   s.cardSize = oneOf(s.cardSize, Object.keys(CARD_SIZES) as Settings["cardSize"][], d.cardSize);
   s.nowPlayingBackground = oneOf(s.nowPlayingBackground, ["cover", "accent", "plain"] as const, d.nowPlayingBackground);
+  s.sidebarSide = oneOf(s.sidebarSide, ["left", "right"] as const, d.sidebarSide);
+  s.playerBarAt = oneOf(s.playerBarAt, ["bottom", "top"] as const, d.playerBarAt);
+  s.nowPlayingLayout = oneOf(s.nowPlayingLayout, ["side", "centered", "cover"] as const, d.nowPlayingLayout);
   s.startPage = oneOf(s.startPage, ["last", "home", "spotify", "files"] as const, d.startPage);
   const colour = (v: unknown, fallback: string) => (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : fallback);
   s.accent = colour(s.accent, d.accent);

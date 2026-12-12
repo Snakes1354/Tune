@@ -87,7 +87,7 @@
     title={collapsed ? "Show the full sidebar" : "Shrink the sidebar to icons"}
     aria-label={collapsed ? "Show the full sidebar" : "Shrink the sidebar to icons"}
     onclick={() => { app.settings.sidebarCollapsed = !collapsed; app.saveSettings(); }}>
-    <Icon name={collapsed ? "chevronRight" : "chevronLeft"} />{#if !collapsed}<span class="muted small-text">Shrink</span>{/if}
+    <Icon name={collapsed === (app.settings.sidebarSide === "right") ? "chevronLeft" : "chevronRight"} />{#if !collapsed}<span class="muted small-text">Shrink</span>{/if}
   </button>
 </nav>
 

@@ -57,7 +57,7 @@
 {#if app.mini}
   <MiniPlayer />
 {:else}
-  <div class="app">
+  <div class="app" class:sidebar-right={app.settings.sidebarSide === "right"} class:bar-top={app.settings.playerBarAt === "top"}>
     <!-- Behind everything: the theme colour, the background picture, or
          (in Glass mode) a soft wash of the glass and accent colours. -->
     <div class="backdrop" class:mesh={app.settings.glass && !app.settings.backgroundImage} aria-hidden="true">
@@ -129,6 +129,16 @@
     flex: 1;
     display: flex;
     min-height: 0;
+  }
+  /* Settings → Layout: sidebar on the right, player bar at the top. */
+  .sidebar-right .middle {
+    flex-direction: row-reverse;
+  }
+  .bar-top > :global(footer) {
+    order: 1;
+  }
+  .bar-top > .middle {
+    order: 2;
   }
   main {
     position: relative;

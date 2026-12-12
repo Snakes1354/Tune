@@ -200,6 +200,17 @@ input[type="range"] {
   margin: 0 0 10px 10px;
   border-radius: calc(18px * var(--r, 1));
 }
+:root.glass .sidebar-right .sidebar {
+  margin: 0 10px 10px 0;
+}
+.bar-top footer {
+  border-top: 0 !important;
+  border-bottom: 1px solid var(--line);
+}
+:root.glass .bar-top footer.glass-pane {
+  margin: 0 10px 10px;
+  border: 1px solid var(--glass-edge);
+}
 :root.glass footer.glass-pane {
   margin: 0 10px 10px;
   border-radius: calc(18px * var(--r, 1));

@@ -63,6 +63,11 @@
     display: flex;
     flex-direction: column;
   }
+  /* With the player bar at the top, the list opens downwards. */
+  :global(.bar-top) .menu {
+    bottom: auto;
+    top: 44px;
+  }
   .menu button {
     border: 0;
     background: none;
